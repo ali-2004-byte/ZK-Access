@@ -1,6 +1,6 @@
 # Local development setup
 
-This repository has two Express services, the UTC age policy, shared Ed25519 signing format, strict private/public request parsers, the Circom age circuit and Groth16 artifacts, and planning/test documents. Both processes open their own SQLite file under `.local/`, support login, cookie sessions, CSRF-protected writes, user management, and an append-only audit log. The issuer issues and revokes signed credentials and serves the authenticated status route; the app issues challenges and verifies submitted proofs. Browser pages now cover issuance, private credential import, proof generation, role-specific result views, rules, audit review, and exports. The complete browser journey still needs a live rehearsal.
+This repository has two Express services, the UTC age policy, shared Ed25519 signing format, strict private/public request parsers, the Circom age circuit and Groth16 artifacts, and planning/test documents. Both processes open their own SQLite file under `.local/`, support login, cookie sessions, CSRF-protected writes, user management, and an append-only audit log. The issuer issues and revokes signed credentials and serves the authenticated status route; the app issues challenges and verifies submitted proofs. Browser pages cover issuance, private credential import, proof generation, role-specific result views, rules, audit review, and exports.
 
 ## Prerequisites
 
@@ -32,4 +32,4 @@ The services bind to loopback only. Set `APP_PORT` or `ISSUER_PORT` if those por
 Existing policy code lives in `src/age-policy.mjs`, `src/issuer/birth-date.mjs`, `src/app/access-policy.mjs`, and `src/app/session-policy.mjs`. Shared signed-byte encoding is in `src/credential-signing.mjs`; the strict private file parser is in `src/credential-json.mjs` and documented in [the credential format](credential-format.md). The strict public request parser and signal-binding check are in `src/app/verification-request.mjs` and documented in [the verification contract](verification-contract.md). `npm test` checks age boundaries, issuer calendar validation and YYYYMMDD encoding, private/public JSON rejection cases, fixed Ed25519 byte/signature vectors, cross-role denials, session deadlines, and challenge issuance near session expiry.
 
 Read the [implementation plan](implementation-plan.md), [work packages](work-packages.md), and [test matrix](test-matrix.md) before changing interfaces. The agreed role and output rules are in the implementation plan.
-Use the [C4 demo runbook](demo-runbook.md) to rehearse the complete browser journey and collect redacted evidence.
+The [C4 demo runbook](demo-runbook.md) walks through the complete browser journey.

@@ -58,25 +58,29 @@ async function initOperator(session) {
   const replay = byId('replay-submit');
   const fileInput = byId('credential-file');
   const textInput = byId('credential-json');
+  const importButton = byId('import-text');
+
+  function setBusy(busy) {
+    for (const control of [fileInput, textInput, importButton, retry, replay]) control.disabled = busy;
+    prove.disabled = busy || !state.credential;
+  }
+
+  function clearCredential() {
+    state.credential = null;
+    state.retrySubmission = null;
+    state.lastCompletedSubmission = null;
+    retry.hidden = true;
+    replayPanel.hidden = true;
+    setNotice(byId('outcome-box'), '');
+  }
 
   function importText(text) {
     try {
       const credential = parsePrivateCredentialJson(text);
       state.credential = credential;
-      state.retrySubmission = null;
-      state.lastCompletedSubmission = null;
-      retry.hidden = true;
-      replayPanel.hidden = true;
       setNotice(summary, `Imported credential ${credential.credentialId} from ${credential.issuerName}. Private values remain in this browser session.`);
-      prove.disabled = false;
       return true;
     } catch {
-      state.credential = null;
-      state.retrySubmission = null;
-      state.lastCompletedSubmission = null;
-      retry.hidden = true;
-      replayPanel.hidden = true;
-      prove.disabled = true;
       setNotice(summary, 'Invalid private credential. Check the nine-field JSON format, calendar date, and 4 KB limit.', 'error');
       return false;
     }
@@ -85,32 +89,32 @@ async function initOperator(session) {
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
     if (!file) return;
-    if (file.size > 4096) {
-      state.credential = null; state.retrySubmission = null; state.lastCompletedSubmission = null;
-      retry.hidden = true; replayPanel.hidden = true; prove.disabled = true;
-      setNotice(summary, 'Credential file exceeds the 4 KB limit.', 'error');
-      fileInput.value = '';
-      return;
-    }
+    setBusy(true);
+    clearCredential();
     try {
+      if (file.size > 4096) {
+        setNotice(summary, 'Credential file exceeds the 4 KB limit.', 'error');
+        fileInput.value = '';
+        return;
+      }
+      setNotice(summary, 'Reading credential file…');
       if (!importText(await file.text())) fileInput.value = '';
       textInput.value = '';
-    }
-    catch {
-      state.credential = null; state.retrySubmission = null; state.lastCompletedSubmission = null;
-      retry.hidden = true; replayPanel.hidden = true; prove.disabled = true;
+    } catch {
       setNotice(summary, 'Could not read the credential file.', 'error');
       fileInput.value = '';
-    }
+    } finally { setBusy(false); }
   });
-  byId('import-text').addEventListener('click', () => {
+  importButton.addEventListener('click', () => {
+    clearCredential();
     fileInput.value = '';
     if (importText(textInput.value)) textInput.value = '';
+    setBusy(false);
   });
 
   prove.addEventListener('click', async () => {
     if (!state.credential) return;
-    prove.disabled = true;
+    setBusy(true);
     retry.hidden = true;
     state.retrySubmission = null;
     state.lastCompletedSubmission = null;
@@ -137,12 +141,12 @@ async function initOperator(session) {
       await loadResults('operator');
     } catch {
       setNotice(byId('outcome-box'), 'Proof generation failed. Check the credential and try again with a new challenge.', 'error');
-    } finally { prove.disabled = !state.credential; }
+    } finally { setBusy(false); }
   });
 
   retry.addEventListener('click', async () => {
     if (!state.retrySubmission) return;
-    retry.disabled = true;
+    setBusy(true);
     try {
       const response = await submitRetry(state.retrySubmission, session.csrfToken);
       displayOutcome(response.outcome, response.body);
@@ -156,12 +160,12 @@ async function initOperator(session) {
       }
       await loadResults('operator');
     } catch { setNotice(byId('outcome-box'), 'Could not retry verification. Check the service connection.', 'error'); }
-    finally { retry.disabled = false; }
+    finally { setBusy(false); }
   });
 
   replay.addEventListener('click', async () => {
     if (!state.lastCompletedSubmission) return;
-    replay.disabled = true;
+    setBusy(true);
     try {
       const response = await submitRetry(state.lastCompletedSubmission, session.csrfToken);
       displayOutcome(response.outcome, response.body);
@@ -171,7 +175,7 @@ async function initOperator(session) {
       }
       await loadResults('operator');
     } catch { setNotice(byId('outcome-box'), 'Could not run the replay check. Check the service connection.', 'error'); }
-    finally { replay.disabled = false; }
+    finally { setBusy(false); }
   });
 }
 

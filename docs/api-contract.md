@@ -149,8 +149,9 @@ Event types for both services: `auth.login_succeeded`, `auth.login_failed`, `aut
 
 Allowed context keys: `action`, `method`, `route` (pattern such as `/api/results/:resultId`, never a raw URL), `role`, `targetAccountId`, `usernameHash`, `ipHash`, `lockoutSeconds`, `challengeId`, `resultId`, `credentialId`, `ruleName`, `ruleVersion`, `previousRuleVersion`, `confirmed`, `format`, `rowCount`, `table`, and `note` (128 printable ASCII characters). Any other key is refused, including username, password, birth date, salt, commitment, signature, proof, nonce, token, and body. `usernameHash` and `ipHash` are 64-character hex digests; A3 should compute them with HMAC-SHA256 under a local key in `.local/` so short usernames cannot be reversed by guessing.
 
-## Open questions for review
+## Interface review
 
-1. B: is the check order above compatible with the verifier you are building, and is `engineVersion` the right place for the circuit version?
-2. C: are the sanitized and measurement fields enough for the dashboard and evidence view? Does the UI need `AUTH_REQUIRED` separate from `AUTH_DENIED`?
-3. All: should `SIGNALS_MISMATCH` consume the challenge, as drafted, or be an early rejection?
+The Member C review confirmed that the current result fields support the dashboard, result details, and exports. The browser uses the distinct `AUTH_REQUIRED` and `AUTH_DENIED` codes for operator feedback. The demo also confirmed that the viewer receives sanitized results and that the server refuses viewer exports.
+
+1. B: confirm the verification order and the use of `engineVersion` for the circuit and verifier version.
+2. Team: confirm whether `SIGNALS_MISMATCH` should consume the challenge as implemented or be an early rejection.

@@ -1,6 +1,6 @@
 # C4 classroom demo runbook
 
-This is a 10–15 minute walkthrough on the `codex/member-c-browser-workflow` branch. Use synthetic dates and locally created accounts only. The browser journey still needs a rehearsal with real local sessions before its results can be used as final evidence.
+The functional browser walkthrough passed on the `codex/member-c-browser-workflow` branch. The times below are suggested pacing for a classroom presentation. Use synthetic dates and locally created accounts only.
 
 ## Prepare before presenting
 
@@ -27,7 +27,7 @@ This is a 10–15 minute walkthrough on the `codex/member-c-browser-workflow` br
 ## After the live sequence
 
 - If the rule was raised to 19, restore it to 18 for the next run. The server requires confirmation when lowering the threshold; record the resulting rule version and audit event.
-- Capture redacted screenshots of the allow, replay, revoked, viewer denial, rule change, audit event, and export. Record expected/actual result, evidence location, and pass/fail in [the test matrix](test-matrix.md).
+- If you need screenshots for the evaluation, capture the result and audit views with private data excluded. The [test matrix](test-matrix.md) is available as an internal checklist.
 - Keep the private credential JSON out of screenshots, exports, slides, and repository commits. The demo's local single-party Groth16 setup is not production-grade.
 
 The UI replay button uses only the last **public** proof submission held in browser memory. It appears after a successful proof and sends the same submission once more. An issuer-outage retry is a separate button and uses the same unused challenge only while it remains valid.
