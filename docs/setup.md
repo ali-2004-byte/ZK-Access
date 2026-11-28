@@ -11,7 +11,7 @@ This repository has two Express services, the UTC age policy, shared Ed25519 sig
 
 1. Install locked dependencies with `npm ci`.
 2. Run `npm run local:setup` to generate the local issuer signing key, trusted app public key, app-to-issuer service token, and per-service audit identifier keys in ignored `.local/` files. Rerunning preserves them.
-3. Run `npm run local:accounts` in an interactive terminal to choose separate app-admin and issuer-admin usernames and passwords. Password entry is masked and confirmed; both need at least 12 characters. Rerunning preserves existing accounts.
+3. Run `npm run local:accounts` in an interactive terminal to choose separate app-admin and issuer-admin usernames and passwords. Usernames must be 3–32 ASCII letters or digits, optionally with `.`, `_`, or `-`, and cannot contain spaces. Password entry is masked and confirmed; both need at least 12 characters. Rerunning preserves existing accounts.
 4. Run `npm test`.
 5. Run `npm run zk:setup` to verify the checked-in proof artifacts against the circuit. On a first build, this command downloads and checks the official Circom 2.2.3 binary, then runs a local single-party ceremony. Run `npm run zk:check` for a synthetic valid/invalid proof check.
 6. In one terminal, run `npm run start:app`.

@@ -55,6 +55,24 @@ async function newPassword(serviceName) {
   }
 }
 
+async function newUsername(terminal, label, otherUsername = null) {
+  while (true) {
+    const username = await terminal.question(`${label} (3-32 letters/digits/._-): `);
+    let normalized;
+    try {
+      normalized = normalizeUsername(username);
+    } catch {
+      process.stdout.write('Use 3-32 ASCII letters or digits, with only . _ - as optional symbols; no spaces.\n');
+      continue;
+    }
+    if (normalized === otherUsername) {
+      process.stdout.write('App and issuer admin usernames must differ.\n');
+      continue;
+    }
+    return { username, normalized };
+  }
+}
+
 async function main() {
   const appDb = openAccountDatabase('app');
   const issuerDb = openAccountDatabase('issuer');
@@ -69,17 +87,18 @@ async function main() {
       throw new Error('Admin setup requires an interactive terminal');
     }
     const terminal = createInterface({ input: process.stdin, output: process.stdout });
-    let appUsername;
-    let issuerUsername;
+    let appUsername = appExisting?.username_normalized;
+    let issuerUsername = issuerExisting?.username_normalized;
     try {
-      appUsername = appExisting?.username_normalized ?? await terminal.question('App admin username: ');
-      issuerUsername = issuerExisting?.username_normalized ?? await terminal.question('Issuer admin username: ');
+      if (!appExisting) {
+        appUsername = (await newUsername(terminal, 'App admin username', issuerUsername)).username;
+      }
+      if (!issuerExisting) {
+        issuerUsername = (await newUsername(terminal, 'Issuer admin username', normalizeUsername(appUsername))).username;
+      }
     } finally {
       terminal.close();
     }
-    const appNormalized = normalizeUsername(appUsername);
-    const issuerNormalized = normalizeUsername(issuerUsername);
-    if (appNormalized === issuerNormalized) throw new Error('The two admin usernames must differ after normalization');
 
     const appAdmin = appExisting ? null : { username: appUsername, password: await newPassword('App') };
     const issuerAdmin = issuerExisting ? null : { username: issuerUsername, password: await newPassword('Issuer') };
