@@ -92,15 +92,21 @@ async function initOperator(session) {
       fileInput.value = '';
       return;
     }
-    try { importText(await file.text()); textInput.value = ''; }
+    try {
+      if (!importText(await file.text())) fileInput.value = '';
+      textInput.value = '';
+    }
     catch {
       state.credential = null; state.retrySubmission = null; state.lastCompletedSubmission = null;
       retry.hidden = true; replayPanel.hidden = true; prove.disabled = true;
       setNotice(summary, 'Could not read the credential file.', 'error');
+      fileInput.value = '';
     }
-    finally { fileInput.value = ''; }
   });
-  byId('import-text').addEventListener('click', () => { if (importText(textInput.value)) textInput.value = ''; });
+  byId('import-text').addEventListener('click', () => {
+    fileInput.value = '';
+    if (importText(textInput.value)) textInput.value = '';
+  });
 
   prove.addEventListener('click', async () => {
     if (!state.credential) return;
