@@ -2,7 +2,7 @@
 import { createAuditEvent } from '../contracts/audit-event.mjs';
 import { sendApiError } from '../contracts/error-codes.mjs';
 import { MEASUREMENT_FIELDS, projectResult, SANITIZED_RESULT_FIELDS } from '../contracts/verification-result.mjs';
-import { parseResultFilters } from '../http/query-filters.mjs';
+import { PAGE_QUERY_KEYS, parsePagination, parseResultFilters } from '../http/query-filters.mjs';
 
 export const EXPORT_COLUMNS = Object.freeze([...SANITIZED_RESULT_FIELDS, ...MEASUREMENT_FIELDS]);
 const EXPORT_ROW_LIMIT = 10_000;
@@ -36,10 +36,19 @@ export function createResultHandlers({ resultStore, audit, now = Date.now }) {
 
   return {
     async listResults(request, response) {
-      const filters = filtersOrReject(request, response);
-      if (!filters) return;
-      const results = await resultStore.list(filters, 500);
-      response.json({ results: results.map((result) => projectResult(result, request.auth.role)) });
+      let filters;
+      let page;
+      try {
+        page = parsePagination(request.query);
+        filters = parseResultFilters(request.query, page ? PAGE_QUERY_KEYS : []);
+      } catch {
+        sendApiError(response, 'MALFORMED_INPUT');
+        return;
+      }
+      const { role } = request.auth;
+      const payload = page ? await resultStore.page(filters, page, role !== 'viewer') :
+        { results: await resultStore.list(filters, 500) };
+      response.json({ ...payload, results: payload.results.map((result) => projectResult(result, role)) });
     },
     async getResult(request, response) {
       const result = await resultStore.get(request.params.resultId);

@@ -1,7 +1,7 @@
 // Plain-JS browser proof workflow: keeps birthDate and salt in memory and submits only public proof material.
 export const PUBLIC_SIGNAL_ORDER = Object.freeze(['requestTag', 'commitment', 'cutoff', 'challengeHash']);
 
-const OUTCOME_MESSAGES = Object.freeze({
+const RESULT_MESSAGES = Object.freeze({
   PROOF_VALID: ['valid', 'Verification allowed', 'The zero-knowledge proof, issuer signature, and credential status are valid.'],
   PROOF_INVALID: ['invalid', 'Verification denied', 'The zero-knowledge proof did not verify for this challenge.'],
   SIGNALS_MISMATCH: ['invalid', 'Verification denied', 'The proof public signals did not match the issued challenge.'],
@@ -12,6 +12,12 @@ const OUTCOME_MESSAGES = Object.freeze({
   CHALLENGE_EXPIRED: ['expired', 'Challenge expired', 'The five-minute challenge expired before verification completed. Request a new challenge.'],
   CHALLENGE_REPLAYED: ['replayed', 'Challenge already used', 'This one-time challenge has already been consumed. Request a new challenge.'],
   ISSUER_UNAVAILABLE: ['unavailable', 'Issuer unavailable', 'The issuer status service is unavailable. Your challenge remains unused; retry before it expires.'],
+});
+
+export const RESULT_REASON_CODES = Object.freeze(Object.keys(RESULT_MESSAGES));
+
+const OUTCOME_MESSAGES = Object.freeze({
+  ...RESULT_MESSAGES,
   MALFORMED_INPUT: ['malformed', 'Malformed request', 'The request failed strict schema validation.'],
   PRIVATE_FIELD_SUBMITTED: ['malformed', 'Private field rejected', 'Private witness fields must never be sent to the verifier.'],
   CSRF_INVALID: ['denied', 'CSRF check failed', 'Session CSRF token was missing or invalid. Refresh the session and retry.'],

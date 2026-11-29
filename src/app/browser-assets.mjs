@@ -18,6 +18,7 @@ const STATIC_ROUTES = Object.freeze([
   ['/styles.css', path.join(PUBLIC_DIR, 'styles.css'), 'text/css; charset=utf-8'],
   ['/app.js', path.join(PUBLIC_DIR, 'app.js'), 'text/javascript; charset=utf-8'],
   ['/ui-common.mjs', path.join(PUBLIC_DIR, 'ui-common.mjs'), 'text/javascript; charset=utf-8'],
+  ['/hints.mjs', path.join(PUBLIC_DIR, 'hints.mjs'), 'text/javascript; charset=utf-8'],
   ['/prover-client.mjs', path.join(PUBLIC_DIR, 'prover-client.mjs'), 'text/javascript; charset=utf-8'],
   ['/vendor/snarkjs.min.js', SNARKJS_MIN, 'text/javascript; charset=utf-8'],
   ['/shared/credential-json.mjs', path.join(SHARED_DIR, 'credential-json.mjs'), 'text/javascript; charset=utf-8'],

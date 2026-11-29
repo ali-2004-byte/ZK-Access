@@ -1,6 +1,6 @@
 import { birthDateNumberForProof, parsePrivateCredentialJson } from '/shared/credential-json.mjs';
 import { formatVerificationOutcome, loadVerifiedArtifacts, runBrowserProofWorkflow } from '/prover-client.mjs';
-import { apiJson, byId, initResultControls, loadResults, requireRole, ROLE_PATHS, setNotice, utcTime } from '/ui-common.mjs';
+import { apiJson, byId, createPager, initResultControls, loadResults, pageQuery, requireRole, ROLE_PATHS, setNotice, utcTime } from '/ui-common.mjs';
 
 const page = document.body.dataset.page;
 
@@ -181,7 +181,6 @@ async function initOperator(session) {
 
 async function loadRule() {
   const rule = await apiJson('/api/rules');
-  byId('rule-current').textContent = `${rule.ruleName} · version ${rule.ruleVersion} · updated ${utcTime(rule.updatedAt)}`;
   byId('minimum-age').value = rule.minimumAge;
   byId('challenge-seconds').value = rule.challengeLifetimeSeconds;
   return rule;
@@ -215,9 +214,15 @@ async function loadUsers() {
   }
 }
 
-async function loadAudit() {
+let auditPager;
+let auditRequest = 0;
+
+async function loadAudit(requestedPage) {
+  const request = ++auditRequest;
+  auditPager.setBusy(true);
   try {
-    const { events } = await apiJson('/api/audit-events?limit=50');
+    const { events, pagination } = await apiJson(`/api/audit-events?${pageQuery(requestedPage)}`);
+    if (request !== auditRequest) return;
     const target = byId('audit-body'); target.replaceChildren();
     for (const event of events) {
       const row = document.createElement('tr');
@@ -227,12 +232,18 @@ async function loadAudit() {
       target.append(row);
     }
     setNotice(byId('audit-feedback'), events.length ? '' : 'No audit events yet.');
-  } catch (error) { setNotice(byId('audit-feedback'), `Could not load audit events: ${error.message}`, 'error'); }
+    auditPager.show(pagination);
+  } catch (error) {
+    if (request === auditRequest) setNotice(byId('audit-feedback'), `Could not load audit events: ${error.message}`, 'error');
+  } finally {
+    if (request === auditRequest) auditPager.setBusy(false);
+  }
 }
 
 let currentSession;
 async function initAdmin(session) {
   currentSession = session;
+  auditPager = createPager('audit-pagination', loadAudit);
   let rule;
   try { rule = await loadRule(); }
   catch (error) { setNotice(byId('rule-feedback'), `Could not load rule: ${error.message}`, 'error'); }

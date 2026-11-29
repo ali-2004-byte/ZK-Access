@@ -11,9 +11,11 @@ import {
   formatVerificationOutcome,
   loadVerifiedArtifacts,
   PUBLIC_SIGNAL_ORDER,
+  RESULT_REASON_CODES,
   runBrowserProofWorkflow,
 } from '../src/app/public/prover-client.mjs';
 import { createApp } from '../src/app/server.mjs';
+import { REASON_CODES } from '../src/contracts/verification-result.mjs';
 import { birthDateNumberForProof, parsePrivateCredentialJson } from '../src/credential-json.mjs';
 import { openServiceDatabase } from '../src/db/service-database.mjs';
 import { createIssuer } from '../src/issuer/server.mjs';
@@ -28,6 +30,10 @@ const BIRTH_DATE = '2008-11-09';
 const SALT = '987654321';
 
 test.after(closeProofEngine);
+
+test('result reason dropdown offers the exact reason codes accepted by the result filter', () => {
+  assert.deepEqual([...RESULT_REASON_CODES].sort(), Object.keys(REASON_CODES).sort());
+});
 
 test('committed Groth16 artifacts match zk/artifacts/manifest.json', () => {
   const { manifest, checked } = verifyCommittedArtifacts();

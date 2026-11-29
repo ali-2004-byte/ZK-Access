@@ -1,7 +1,17 @@
 // App rules, single-use challenges, and verification results.
+import { pageWindow } from './page-window.mjs';
+
 const RESULT_COLUMNS = `result_id, challenge_id, decision, reason_code, rule_name, rule_version, nonce_status,
   verified_at_ms, credential_id, issuer_name, credential_expiry_status, proof_size_bytes, proof_generation_ms,
   verification_ms, decision_latency_ms, actor_account_id, engine_version`;
+const MEASUREMENT_COLUMNS = {
+  proofSizeBytes: 'proof_size_bytes',
+  proofGenerationMs: 'proof_generation_ms',
+  verificationMs: 'verification_ms',
+  decisionLatencyMs: 'decision_latency_ms',
+};
+const MEASUREMENT_AGGREGATES = Object.entries(MEASUREMENT_COLUMNS).map(([field, column]) =>
+  `AVG(${column}) AS ${field}Average, COUNT(${column}) AS ${field}Count`).join(', ');
 
 // Create the app tables and seed the default rule; 'verifying' marks a claimed, unfinished check.
 export function initializeAppRecordSchema(db) {
@@ -51,6 +61,7 @@ export function initializeAppRecordSchema(db) {
     actor_account_id TEXT NOT NULL,
     engine_version TEXT NOT NULL
   ) STRICT`);
+  db.exec('CREATE INDEX IF NOT EXISTS verification_results_time ON verification_results (verified_at_ms)');
 }
 
 // Rebuild the stored result shape from a row.
@@ -77,17 +88,41 @@ function rowToResult(row) {
   };
 }
 
-// Build a filtered, bounded result query with every value bound as a parameter.
-function filteredResults(db, { decision, reasonCode, from, to } = {}, limit = 500) {
+function resultWhere({ decision, reasonCode, from, to } = {}, snapshot) {
   const clauses = [];
   const params = [];
   if (decision !== undefined) { clauses.push('decision = ?'); params.push(decision); }
   if (reasonCode !== undefined) { clauses.push('reason_code = ?'); params.push(reasonCode); }
   if (from !== undefined) { clauses.push('verified_at_ms >= ?'); params.push(from); }
   if (to !== undefined) { clauses.push('verified_at_ms <= ?'); params.push(to); }
-  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+  if (snapshot !== undefined) { clauses.push('rowid <= ?'); params.push(snapshot); }
+  return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
+}
+
+// Read a bounded slice in the same order for history and report exports.
+function readResults(db, { where, params }, limit, offset = 0) {
   return db.prepare(`SELECT ${RESULT_COLUMNS} FROM verification_results ${where}
-    ORDER BY verified_at_ms DESC, rowid DESC LIMIT ?`).all(...params, limit).map(rowToResult);
+    ORDER BY verified_at_ms DESC, rowid DESC LIMIT ? OFFSET ?`).all(...params, limit, offset).map(rowToResult);
+}
+
+function pagedResults(db, filters, requestedPage, includeMeasurements) {
+  const snapshot = requestedPage.snapshot ?? db.prepare(
+    'SELECT COALESCE(MAX(rowid), 0) AS boundary FROM verification_results').get().boundary;
+  const selection = resultWhere(filters, snapshot);
+  const aggregate = db.prepare(`SELECT COUNT(*) AS total,
+    COUNT(CASE WHEN decision = 'allow' THEN 1 END) AS allow,
+    COUNT(CASE WHEN decision = 'deny' THEN 1 END) AS deny
+    ${includeMeasurements ? `, ${MEASUREMENT_AGGREGATES}` : ''}
+    FROM verification_results ${selection.where}`).get(...selection.params);
+  const pagination = pageWindow(requestedPage, aggregate.total, snapshot);
+  const results = readResults(db, selection, pagination.limit, (pagination.page - 1) * pagination.limit);
+  const summary = { allow: aggregate.allow, deny: aggregate.deny };
+  if (includeMeasurements) {
+    summary.measurements = Object.fromEntries(Object.keys(MEASUREMENT_COLUMNS).map((field) => [field, {
+      average: aggregate[`${field}Average`], count: aggregate[`${field}Count`],
+    }]));
+  }
+  return { results, pagination, summary };
 }
 
 // Prepared statements for the challenge lifecycle and result history.
@@ -153,7 +188,8 @@ export function createAppRecords(db) {
         result.actorAccountId, result.engineVersion);
     },
     resultStore: {
-      list: (filters, limit) => filteredResults(db, filters, limit),
+      list: (filters, limit = 500) => readResults(db, resultWhere(filters), limit),
+      page: (filters, requestedPage, includeMeasurements) => pagedResults(db, filters, requestedPage, includeMeasurements),
       get: (resultId) => {
         const row = getResult.get(resultId);
         return row ? rowToResult(row) : null;

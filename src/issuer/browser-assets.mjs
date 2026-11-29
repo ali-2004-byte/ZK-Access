@@ -8,6 +8,7 @@ const ROUTES = Object.freeze([
   ['/', path.join(ROOT, 'src', 'issuer', 'public', 'index.html'), 'text/html; charset=utf-8'],
   ['/issuer.js', path.join(ROOT, 'src', 'issuer', 'public', 'issuer.js'), 'text/javascript; charset=utf-8'],
   ['/styles.css', path.join(ROOT, 'src', 'app', 'public', 'styles.css'), 'text/css; charset=utf-8'],
+  ['/hints.mjs', path.join(ROOT, 'src', 'app', 'public', 'hints.mjs'), 'text/javascript; charset=utf-8'],
 ]);
 
 export function createIssuerBrowserAssetRouter() {

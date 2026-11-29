@@ -38,4 +38,4 @@ The admin's rule form displays current minimum age, challenge lifetime, and rule
 | Role denied | Show generic access denial; server writes the audit event. |
 | Empty history or network failure | Distinct empty and retry states; never invent a result. |
 
-Charts use the fetched sanitized result list only and label the displayed sample count; they are a visual summary, not a claim about the full database when the API's 500-row list limit applies. The final browser and accessibility smoke test belongs in C4.
+Result history and recent audit events show ten rows per page. Charts and performance measurements summarize the results matching the active filters across all pages. The question mark beside a heading opens its explanation.

@@ -6,7 +6,7 @@ import { withServer } from './http-helpers.mjs';
 
 test('separate app role pages and issuer page serve only allowlisted browser assets', async () => {
   await withServer(createApp(), async (appOrigin) => {
-    for (const route of ['/', '/operator', '/admin', '/viewer', '/styles.css', '/app.js', '/ui-common.mjs']) {
+    for (const route of ['/', '/operator', '/admin', '/viewer', '/styles.css', '/app.js', '/ui-common.mjs', '/hints.mjs']) {
       const response = await fetch(`${appOrigin}${route}`);
       assert.equal(response.status, 200, route);
       assert.equal(response.headers.get('cache-control'), 'no-store', route);
@@ -21,7 +21,7 @@ test('separate app role pages and issuer page serve only allowlisted browser ass
     assert.equal((await fetch(`${appOrigin}/issuer.js`)).status, 404);
   });
   await withServer(createIssuer(), async (issuerOrigin) => {
-    for (const route of ['/', '/issuer.js', '/styles.css']) {
+    for (const route of ['/', '/issuer.js', '/styles.css', '/hints.mjs']) {
       const response = await fetch(`${issuerOrigin}${route}`);
       assert.equal(response.status, 200, route);
       assert.equal(response.headers.get('cache-control'), 'no-store', route);

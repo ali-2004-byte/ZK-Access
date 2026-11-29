@@ -66,6 +66,38 @@ test('result history filters by decision, reason, and time, and rejects bad filt
   });
 });
 
+test('result pages keep filtered totals stable and leave exports independent of paging', async () => {
+  await withSeededApp(async ({ db, operator1, viewer1 }) => {
+    const url = '/api/results?decision=deny&limit=1';
+    const first = (await operator1.request('GET', `${url}&page=1`)).json;
+    assert.deepEqual(first.results.map((row) => row.resultId), ['r-replay']);
+    const { snapshot } = first.pagination;
+    assert.deepEqual(first.pagination, { page: 1, limit: 1, total: 2, pages: 2, snapshot });
+    assert.equal(first.summary.deny, 2);
+    assert.deepEqual(first.summary.measurements.proofSizeBytes, { average: 805, count: 2 });
+    assert.deepEqual(first.summary.measurements.verificationMs, { average: null, count: 0 });
+
+    createAppRecords(db).insertResult('c-new', result('r-new', 'PROOF_INVALID', NOW));
+    const next = (await operator1.request('GET', `${url}&page=2&snapshot=${snapshot}`)).json;
+    assert.deepEqual(next.results.map((row) => row.resultId), ['r-deny']);
+    assert.deepEqual(next.summary, first.summary);
+    const clamped = (await operator1.request('GET', `${url}&page=99&snapshot=${snapshot}`)).json;
+    assert.equal(clamped.pagination.page, 2);
+
+    const viewer = (await viewer1.request('GET', `${url}&page=1`)).json;
+    assert.deepEqual(viewer.summary, { allow: 0, deny: 3 });
+    assert.equal(Object.hasOwn(viewer.results[0], 'proofSizeBytes'), false);
+    assert.equal(viewer.results[0].resultId, 'r-new');
+
+    const report = (await operator1.request('GET', '/api/reports/export?format=json&decision=deny')).json;
+    assert.equal(report.results.length, 3);
+    assert.deepEqual((await operator1.request('GET', '/api/reports/export?page=2')).json, { code: 'MALFORMED_INPUT' });
+    for (const query of ['?page=0', '?page=2&page=1', '?page=1&snapshot=-1', '?page=1&limit=501', '?snapshot=1']) {
+      assert.deepEqual((await viewer1.request('GET', `/api/results${query}`)).json, { code: 'MALFORMED_INPUT' }, query);
+    }
+  });
+});
+
 test('operator CSV export is sanitized, neutralizes formulas, and is audited', async () => {
   await withSeededApp(async ({ db, origin, operator1 }) => {
     const response = await raw({ ...operator1, origin }, '/api/reports/export?format=csv&decision=deny');
@@ -109,5 +141,25 @@ test('admin filters the audit log by type and time', async () => {
     for (const query of ['?type=nope', '?limit=0', '?limit=501', '?user=x']) {
       assert.deepEqual((await admin1.request('GET', `/api/audit-events${query}`)).json, { code: 'MALFORMED_INPUT' }, query);
     }
+  });
+});
+
+test('audit pages stay stable as every admin read creates another audit event', async () => {
+  await withSeededApp(async ({ db, admin1, viewer1 }) => {
+    const path = '/api/audit-events?limit=2';
+    const first = (await admin1.request('GET', `${path}&page=1`)).json;
+    const { snapshot } = first.pagination;
+    assert.deepEqual(first.pagination, { page: 1, limit: 2, total: 3, pages: 2, snapshot });
+    assert.deepEqual(first.events.map((event) => event.actor.role), ['viewer', 'operator']);
+    const next = (await admin1.request('GET', `${path}&page=2&snapshot=${snapshot}`)).json;
+    assert.deepEqual(next.pagination, { ...first.pagination, page: 2 });
+    assert.deepEqual(next.events.map((event) => event.actor.role), ['admin']);
+    const previous = (await admin1.request('GET', `${path}&page=1&snapshot=${snapshot}`)).json;
+    assert.deepEqual(previous, first);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE type = 'audit.viewed'").get().n, 3);
+
+    const fresh = (await admin1.request('GET', `${path}&page=1`)).json;
+    assert.deepEqual(fresh.events.map((event) => event.type), ['audit.viewed', 'audit.viewed']);
+    assert.deepEqual((await viewer1.request('GET', `${path}&page=1`)).json, { code: 'AUTH_DENIED' });
   });
 });

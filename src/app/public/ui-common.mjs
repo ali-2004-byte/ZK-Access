@@ -1,3 +1,5 @@
+import { RESULT_REASON_CODES } from './prover-client.mjs';
+
 export const ROLE_PATHS = Object.freeze({ admin: '/admin', operator: '/operator', viewer: '/viewer' });
 
 export function byId(id) { return document.getElementById(id); }
@@ -12,6 +14,58 @@ export function setNotice(element, message, tone = 'info') {
 export function utcTime(milliseconds) {
   if (!Number.isFinite(milliseconds)) return '—';
   return new Date(milliseconds).toLocaleString(undefined, { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }) + ' UTC';
+}
+
+const PAGE_SIZE = 10;
+
+export function pageQuery({ page = 1, snapshot } = {}, filters = '') {
+  const params = new URLSearchParams(filters);
+  params.set('page', String(page));
+  params.set('limit', String(PAGE_SIZE));
+  if (snapshot !== undefined) params.set('snapshot', String(snapshot));
+  return params;
+}
+
+export function createPager(id, loadPage) {
+  const container = byId(id);
+  const previous = document.createElement('button');
+  const next = document.createElement('button');
+  const status = document.createElement('span');
+  status.className = 'pagination-status';
+  status.setAttribute('role', 'status');
+  let current;
+  let busy = false;
+
+  function updateButtons() {
+    previous.setAttribute('aria-disabled', String(busy || !current || current.page <= 1));
+    next.setAttribute('aria-disabled', String(busy || !current || current.page >= current.pages));
+  }
+  for (const [button, title, step] of [[previous, 'Previous', -1], [next, 'Next', 1]]) {
+    button.type = 'button';
+    button.className = 'button secondary';
+    button.textContent = title;
+    button.setAttribute('aria-label', `${title} page`);
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-disabled') === 'true') return;
+      loadPage({ page: current.page + step, snapshot: current.snapshot });
+    });
+  }
+  container.append(previous, status, next);
+  updateButtons();
+  return {
+    show(pagination) {
+      current = pagination;
+      const { page, pages, limit, total } = current;
+      const first = (page - 1) * limit + 1;
+      status.textContent = total ? `${first}–${Math.min(page * limit, total)} of ${total} · Page ${page} of ${pages}` : '';
+      container.hidden = !total;
+      updateButtons();
+    },
+    setBusy(value) {
+      busy = value;
+      updateButtons();
+    },
+  };
 }
 
 export async function apiJson(path, { method = 'GET', body, csrfToken } = {}) {
@@ -56,13 +110,13 @@ function cell(row, value) {
 
 function metric(id, value) { if (byId(id)) byId(id).textContent = String(value); }
 
-function drawBars(results) {
+function drawBars(summary) {
   const target = byId('decision-bars');
   if (!target) return;
   target.replaceChildren();
-  const total = results.length;
+  const total = summary.allow + summary.deny;
   for (const decision of ['allow', 'deny']) {
-    const count = results.filter((result) => result.decision === decision).length;
+    const count = summary[decision];
     const group = document.createElement('div');
     const label = document.createElement('div');
     label.className = 'bar-label';
@@ -76,7 +130,7 @@ function drawBars(results) {
   }
 }
 
-function drawPerformance(results) {
+function drawPerformance(measurements) {
   const target = byId('performance-summary');
   if (!target) return;
   target.replaceChildren();
@@ -86,13 +140,13 @@ function drawPerformance(results) {
     ['proofSizeBytes', 'Proof JSON size', 'bytes'],
     ['decisionLatencyMs', 'Decision latency', 'ms'],
   ]) {
-    const values = results.map((row) => row[field]).filter(Number.isFinite);
+    const { average, count } = measurements[field];
     const card = document.createElement('div');
     const name = document.createElement('p'); name.className = 'metric-label'; name.textContent = label;
     const number = document.createElement('div'); number.className = 'metric';
-    number.textContent = values.length ? `${Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)} ${unit}` : '—';
+    number.textContent = count ? `${Math.round(average)} ${unit}` : '—';
     const foot = document.createElement('p'); foot.className = 'metric-foot';
-    foot.textContent = `${values.length} displayed result${values.length === 1 ? '' : 's'} with this measurement`;
+    foot.textContent = `${count} measured result${count === 1 ? '' : 's'}`;
     card.append(name, number, foot); target.append(card);
   }
 }
@@ -127,57 +181,78 @@ function showDetail(result, role) {
       'Review the reason code and request a new challenge if another attempt is needed.';
   target.append(heading, list, action);
   target.hidden = false;
+  target.scrollIntoView({ block: 'nearest' });
 }
 
-export function resultQuery() {
+function resultQuery() {
   const params = new URLSearchParams();
   const decision = byId('filter-decision')?.value;
-  const reason = byId('filter-reason')?.value.trim().toUpperCase();
+  const reason = byId('filter-reason')?.value;
   if (decision) params.set('decision', decision);
   if (reason) params.set('reasonCode', reason);
   return params.toString();
 }
 
-export async function loadResults(role) {
+let resultPager;
+let appliedFilters = '';
+let resultRequest = 0;
+
+export async function loadResults(role, requestedPage, filters = appliedFilters) {
   const feedback = byId('results-feedback');
   const target = byId('results-body');
+  const request = ++resultRequest;
+  resultPager.setBusy(true);
   try {
-    const query = resultQuery();
-    const { results } = await apiJson(`/api/results${query ? `?${query}` : ''}`);
+    const { results, pagination, summary } = await apiJson(`/api/results?${pageQuery(requestedPage, filters)}`);
+    if (request !== resultRequest) return;
+    appliedFilters = filters;
     target.replaceChildren();
-    metric('result-count', results.length);
-    metric('allow-count', results.filter((row) => row.decision === 'allow').length);
-    metric('deny-count', results.filter((row) => row.decision === 'deny').length);
-    drawBars(results);
-    drawPerformance(results);
+    metric('result-count', pagination.total);
+    metric('allow-count', summary.allow);
+    metric('deny-count', summary.deny);
+    drawBars(summary);
+    drawPerformance(summary.measurements);
     setNotice(feedback, results.length ? '' : 'No results match these filters.');
     byId('result-detail').hidden = true;
     for (const result of results) {
       const row = document.createElement('tr');
       cell(row, utcTime(result.verifiedAt));
-      const status = cell(row, result.decision); status.className = `status ${result.decision}`;
+      const status = document.createElement('span');
+      status.className = `status ${result.decision}`;
+      status.textContent = result.decision;
+      cell(row, '').append(status);
       cell(row, result.reasonCode);
       cell(row, `${result.ruleName} · v${result.ruleVersion}`);
       cell(row, result.credentialId);
       const action = document.createElement('td');
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'button secondary'; button.textContent = 'Details';
+      button.setAttribute('aria-controls', 'result-detail');
       button.addEventListener('click', () => showDetail(result, role));
       action.append(button); row.append(action); target.append(row);
     }
+    resultPager.show(pagination);
   } catch (error) {
-    setNotice(feedback, `Could not load results: ${error.message}`, 'error');
+    if (request === resultRequest) setNotice(feedback, `Could not load results: ${error.message}`, 'error');
+  } finally {
+    if (request === resultRequest) resultPager.setBusy(false);
   }
 }
 
 export function initResultControls(role) {
-  byId('result-filters')?.addEventListener('submit', (event) => { event.preventDefault(); loadResults(role); });
+  const reasonSelect = byId('filter-reason');
+  for (const code of RESULT_REASON_CODES) reasonSelect.add(new Option(code, code));
+  resultPager = createPager('results-pagination', (requestedPage) => loadResults(role, requestedPage));
+  byId('result-filters').addEventListener('submit', (event) => {
+    event.preventDefault();
+    loadResults(role, undefined, resultQuery());
+  });
   if (role === 'viewer') return;
   for (const format of ['json', 'csv']) {
     byId(`export-${format}`)?.addEventListener('click', async () => {
       const feedback = byId('results-feedback');
       try {
-        const params = new URLSearchParams(resultQuery());
+        const params = new URLSearchParams(appliedFilters);
         params.set('format', format);
         const response = await fetch(`/api/reports/export?${params}`, { credentials: 'same-origin' });
         if (!response.ok) {

@@ -3,6 +3,7 @@ import { AUDIT_EVENT_TYPES } from '../contracts/audit-event.mjs';
 import { REASON_CODES } from '../contracts/verification-result.mjs';
 
 const TIMESTAMP = /^(0|[1-9][0-9]{0,15})$/;
+export const PAGE_QUERY_KEYS = Object.freeze(['page', 'limit', 'snapshot']);
 
 // Read one optional single-valued query parameter; repeated or non-string values are malformed.
 function single(query, key) {
@@ -43,17 +44,36 @@ export function parseResultFilters(query, allowedExtra = []) {
   return filters;
 }
 
+function listLimit(query, defaultLimit) {
+  const limit = single(query, 'limit') ?? String(defaultLimit);
+  if (!/^[1-9][0-9]{0,2}$/.test(limit) || Number(limit) > 500) throw new TypeError('Invalid limit');
+  return Number(limit);
+}
+
+// A snapshot is a server-issued row boundary shared by every page in the same view.
+export function parsePagination(query) {
+  const page = single(query, 'page');
+  const snapshot = single(query, 'snapshot');
+  if (page === undefined) {
+    if (snapshot !== undefined) throw new TypeError('Snapshot requires a page');
+    return null;
+  }
+  if (!TIMESTAMP.test(page) || !Number.isSafeInteger(Number(page)) || page === '0') throw new TypeError('Invalid page');
+  if (snapshot !== undefined && (!TIMESTAMP.test(snapshot) || !Number.isSafeInteger(Number(snapshot)))) {
+    throw new TypeError('Invalid snapshot');
+  }
+  return { page: Number(page), limit: listLimit(query, 10), snapshot: snapshot === undefined ? undefined : Number(snapshot) };
+}
+
 // Parse audit-log filters: type, from, to, and a limit of 1 to 500.
-export function parseAuditFilters(query) {
-  if (Object.keys(query).some((key) => !['type', 'from', 'to', 'limit'].includes(key))) throw new TypeError('Unknown filter');
+export function parseAuditFilters(query, allowedExtra = []) {
+  if (Object.keys(query).some((key) => !['type', 'from', 'to', 'limit', ...allowedExtra].includes(key))) throw new TypeError('Unknown filter');
   const filters = timeRange(query);
   const type = single(query, 'type');
   if (type !== undefined) {
     if (!AUDIT_EVENT_TYPES.app.has(type)) throw new TypeError('Invalid type');
     filters.type = type;
   }
-  const limit = single(query, 'limit') ?? '100';
-  if (!/^[1-9][0-9]{0,2}$/.test(limit) || Number(limit) > 500) throw new TypeError('Invalid limit');
-  filters.limit = Number(limit);
+  filters.limit = listLimit(query, 100);
   return filters;
 }
