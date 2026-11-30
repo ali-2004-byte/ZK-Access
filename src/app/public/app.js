@@ -1,6 +1,6 @@
-import { birthDateNumberForProof, parsePrivateCredentialJson } from '/shared/credential-json.mjs';
-import { formatVerificationOutcome, loadVerifiedArtifacts, runBrowserProofWorkflow } from '/prover-client.mjs';
-import { apiJson, byId, createPager, initResultControls, loadResults, pageQuery, requireRole, ROLE_PATHS, setNotice, utcTime } from '/ui-common.mjs';
+import { birthDateNumberForProof, parsePrivateCredentialJson } from './shared/credential-json.mjs';
+import { formatVerificationOutcome, loadVerifiedArtifacts, runBrowserProofWorkflow } from './prover-client.mjs';
+import { apiJson, byId, createPager, initResultControls, loadResults, pageQuery, requireRole, ROLE_PATHS, setNotice, utcTime } from './ui-common.mjs';
 
 const page = document.body.dataset.page;
 
@@ -25,6 +25,11 @@ async function initLogin() {
   });
 }
 
+function outcomeTone(outcome) {
+  if (outcome.ok) return 'allow';
+  return outcome.category === 'unavailable' ? 'warn' : 'deny';
+}
+
 function displayOutcome(outcome, result) {
   const lines = [outcome.title, outcome.detail];
   if (outcome.reasonCode) lines.push(`Reason: ${outcome.reasonCode}`);
@@ -36,7 +41,7 @@ function displayOutcome(outcome, result) {
   if (Number.isInteger(result?.proofGenerationMs)) lines.push(`Proof generation: ${result.proofGenerationMs} ms`);
   if (Number.isInteger(result?.verificationMs)) lines.push(`Verification: ${result.verificationMs} ms`);
   if (Number.isInteger(result?.proofSizeBytes)) lines.push(`Proof size: ${result.proofSizeBytes} bytes`);
-  setNotice(byId('outcome-box'), lines.join('\n'), outcome.ok ? 'allow' : outcome.category === 'unavailable' ? 'warn' : 'deny');
+  setNotice(byId('outcome-box'), lines.join('\n'), outcomeTone(outcome));
 }
 
 async function submitRetry(submission, csrfToken) {

@@ -12,6 +12,10 @@ test('separate app role pages and issuer page serve only allowlisted browser ass
       assert.equal(response.headers.get('cache-control'), 'no-store', route);
       assert.equal(response.headers.get('x-content-type-options'), 'nosniff', route);
     }
+    const appScript = await (await fetch(`${appOrigin}/app.js`)).text();
+    for (const [, specifier] of appScript.matchAll(/from '([^']+)';/g)) {
+      assert.equal((await fetch(new URL(specifier, `${appOrigin}/app.js`))).status, 200, specifier);
+    }
     const viewer = await (await fetch(`${appOrigin}/viewer`)).text();
     assert.match(viewer, /data-page="viewer"/);
     assert.doesNotMatch(viewer, /export-json|prove-submit|rule-form/);
