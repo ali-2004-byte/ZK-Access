@@ -1,12 +1,12 @@
 // Verification route: early rejections leave the challenge alone; decisions are recorded atomically with their audit event.
 import { randomBytes } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
-import express from 'express';
 import { createAuditEvent } from '../contracts/audit-event.mjs';
 import { sendApiError } from '../contracts/error-codes.mjs';
 import { createVerificationResult, projectResult, REASON_CODES } from '../contracts/verification-result.mjs';
 import { decodeCredentialSignature } from '../credential-json.mjs';
 import { verifyCredentialFields } from '../credential-signing.mjs';
+import { rawJsonBody } from '../http/json-body.mjs';
 import { parseVerificationRequest, publicSignalsMatchChallenge } from './verification-request.mjs';
 
 const ISSUER_NAME = 'ZK Access Demo Issuer';
@@ -39,11 +39,15 @@ export function createVerificationHandlers({
   }
 
   // Audit a rejection that happens before any decision; the challenge is not touched.
-  function reject(request, response, code, context = {}) {
-    audit(createAuditEvent({
+  function auditRejection(request, code, context = {}) {
+    return audit(createAuditEvent({
       service: 'app', type: 'verification.rejected', actor: { kind: 'account', ...request.auth }, outcome: 'denied',
       code, context, occurredAt: now(),
     }));
+  }
+
+  function reject(request, response, code, context = {}) {
+    auditRejection(request, code, context);
     sendApiError(response, code);
   }
 
@@ -144,15 +148,10 @@ export function createVerificationHandlers({
     response.status(httpStatus).json(projectResult(result, request.auth.role));
   }
 
-  const rawJson = [
-    (request, response, next) => {
-      if (!request.is('application/json')) {
-        sendApiError(response, 'UNSUPPORTED_MEDIA_TYPE');
-        return;
-      }
-      next();
-    },
-    express.text({ type: 'application/json', limit: '64kb' }),
-  ];
-  return { submitVerification: [...rawJson, submitHandler] };
+  return {
+    submitVerification: [
+      ...rawJsonBody(64 * 1024, { onError: (request, code) => auditRejection(request, code) }),
+      submitHandler,
+    ],
+  };
 }

@@ -84,5 +84,14 @@ export function createIssuanceHandlers({ records, signingKey, audit, now = Date.
     response.json({ credentials: records.list() });
   }
 
-  return { issueCredential: [...strictJsonBody(512), issueHandler], revokeCredential, listCredentials };
+  return {
+    issueCredential: [
+      ...strictJsonBody(512, {
+        onError: (request, code) => record(request, 'credential.issue_rejected', 'failure', code),
+      }),
+      issueHandler,
+    ],
+    revokeCredential,
+    listCredentials,
+  };
 }

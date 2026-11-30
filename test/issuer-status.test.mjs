@@ -50,6 +50,34 @@ test('issuer rejects missing token and malformed or duplicate status JSON', asyn
     });
     assert.equal(duplicate.status, 400);
     assert.deepEqual(await duplicate.json(), { code: 'MALFORMED_INPUT' });
+
+    const oversized = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-zk-access-service-token': serviceToken },
+      body: JSON.stringify({ credentialId: 'a'.repeat(1200), commitment: '1' }),
+    });
+    assert.equal(oversized.status, 413);
+    assert.deepEqual(await oversized.json(), { code: 'PAYLOAD_TOO_LARGE' });
+
+    const wrongMedia = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain', 'x-zk-access-service-token': serviceToken },
+      body: '{}',
+    });
+    assert.equal(wrongMedia.status, 415);
+    assert.deepEqual(await wrongMedia.json(), { code: 'UNSUPPORTED_MEDIA_TYPE' });
+
+    const badEncoding = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'content-encoding': 'x-unsupported',
+        'x-zk-access-service-token': serviceToken,
+      },
+      body: '{}',
+    });
+    assert.equal(badEncoding.status, 415);
+    assert.deepEqual(await badEncoding.json(), { code: 'UNSUPPORTED_MEDIA_TYPE' });
   });
 });
 

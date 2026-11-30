@@ -287,3 +287,53 @@ test('challenge issuance is rate limited and a crashed claim recovers on restart
     assert.equal(appDb.prepare("SELECT COUNT(*) AS n FROM challenges WHERE state = 'verifying'").get().n, 0);
   });
 });
+
+test('oversized and wrong-media verification and issuance bodies are rejected and audited', async () => {
+  await withSystem(async ({ appDb, issuerDb, issuerAdmin, operator, appOrigin }) => {
+    const file = await issue(issuerAdmin);
+    const challenge = await requestChallenge(operator, file.credentialId);
+
+    const midSized = await operator.request('POST', '/api/verifications', `{"pad":"${'a'.repeat(20 * 1024)}"}`);
+    const expressSized = await operator.request('POST', '/api/verifications', `{"pad":"${'b'.repeat(100 * 1024)}"}`);
+    const wrongMedia = await operator.request('POST', '/api/verifications', '{}', { contentType: 'text/plain' });
+    const badEncodingRes = await fetch(`${appOrigin}/api/verifications`, {
+      method: 'POST',
+      headers: {
+        cookie: operator.cookie,
+        'x-csrf-token': operator.csrfToken,
+        'content-type': 'application/json',
+        'content-encoding': 'x-unsupported',
+      },
+      body: '{}',
+    });
+
+    assert.equal(midSized.status, 413);
+    assert.deepEqual(midSized.json, { code: 'PAYLOAD_TOO_LARGE' });
+    assert.equal(expressSized.status, 413);
+    assert.deepEqual(expressSized.json, { code: 'PAYLOAD_TOO_LARGE' });
+    assert.equal(wrongMedia.status, 415);
+    assert.deepEqual(wrongMedia.json, { code: 'UNSUPPORTED_MEDIA_TYPE' });
+    assert.equal(badEncodingRes.status, 415);
+    assert.deepEqual(await badEncodingRes.json(), { code: 'UNSUPPORTED_MEDIA_TYPE' });
+    assert.equal(stateOf(appDb, challenge.challengeId), 'issued');
+    assert.deepEqual(
+      appDb.prepare("SELECT code FROM audit_events WHERE type = 'verification.rejected' ORDER BY rowid").all().map((r) => r.code),
+      ['PAYLOAD_TOO_LARGE', 'PAYLOAD_TOO_LARGE', 'UNSUPPORTED_MEDIA_TYPE', 'UNSUPPORTED_MEDIA_TYPE'],
+    );
+
+    const hugeIssue = await issuerAdmin.request('POST', '/api/credentials', `{"version":"1","birthDate":"${BIRTH_DATE}","salt":"${'1'.repeat(600)}"}`);
+    const dupIssue = await issuerAdmin.request('POST', '/api/credentials', `{"version":"1","version":"1","birthDate":"${BIRTH_DATE}","salt":"1"}`);
+    const plainIssue = await issuerAdmin.request('POST', '/api/credentials', '{}', { contentType: 'text/plain' });
+
+    assert.equal(hugeIssue.status, 413);
+    assert.deepEqual(hugeIssue.json, { code: 'PAYLOAD_TOO_LARGE' });
+    assert.equal(dupIssue.status, 400);
+    assert.deepEqual(dupIssue.json, { code: 'MALFORMED_INPUT' });
+    assert.equal(plainIssue.status, 415);
+    assert.deepEqual(plainIssue.json, { code: 'UNSUPPORTED_MEDIA_TYPE' });
+    assert.deepEqual(
+      issuerDb.prepare("SELECT code FROM audit_events WHERE type = 'credential.issue_rejected' ORDER BY rowid").all().map((r) => r.code),
+      ['PAYLOAD_TOO_LARGE', 'MALFORMED_INPUT', 'UNSUPPORTED_MEDIA_TYPE'],
+    );
+  });
+});

@@ -24,6 +24,10 @@ export function createIssuerStatusRouter({ serviceToken, lookupStatus }) {
       response.status(403).json({ code: 'AUTH_DENIED' });
       return;
     }
+    if (!request.is('application/json')) {
+      response.status(415).json({ code: 'UNSUPPORTED_MEDIA_TYPE' });
+      return;
+    }
     next();
   }, express.text({ type: 'application/json', limit: '1kb' }), async (request, response) => {
     let input;
@@ -48,8 +52,20 @@ export function createIssuerStatusRouter({ serviceToken, lookupStatus }) {
       response.status(503).json({ code: 'ISSUER_UNAVAILABLE' });
     }
   });
-  router.use((error, _request, response, _next) => {
-    response.status(error?.status === 413 ? 413 : 400).json({ code: 'MALFORMED_INPUT' });
+  router.use((error, _request, response, next) => {
+    if (error?.status === 413) {
+      response.status(413).json({ code: 'PAYLOAD_TOO_LARGE' });
+      return;
+    }
+    if (error?.status === 415) {
+      response.status(415).json({ code: 'UNSUPPORTED_MEDIA_TYPE' });
+      return;
+    }
+    if (error?.status === 400 || error instanceof TypeError) {
+      response.status(400).json({ code: 'MALFORMED_INPUT' });
+      return;
+    }
+    next(error);
   });
   return router;
 }
