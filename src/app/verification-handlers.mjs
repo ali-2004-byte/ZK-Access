@@ -11,6 +11,17 @@ import { parseVerificationRequest, publicSignalsMatchChallenge } from './verific
 
 const ISSUER_NAME = 'ZK Access Demo Issuer';
 const NOT_CHECKED_EXPIRY = new Set(['CHALLENGE_REPLAYED', 'CHALLENGE_EXPIRED', 'SIGNALS_MISMATCH', 'SIGNATURE_INVALID']);
+const NONCE_STATUS_BY_REASON = Object.freeze({ CHALLENGE_REPLAYED: 'replayed', CHALLENGE_EXPIRED: 'expired' });
+
+function expiryStatusFor(reasonCode) {
+  if (NOT_CHECKED_EXPIRY.has(reasonCode)) return 'not_checked';
+  return reasonCode === 'CREDENTIAL_EXPIRED' ? 'expired' : 'valid';
+}
+
+function auditOutcomeFor(decision, reasonCode) {
+  if (decision === 'allow') return 'success';
+  return reasonCode === 'ISSUER_UNAVAILABLE' ? 'failure' : 'denied';
+}
 
 // True when the Ed25519 signature covers exactly the five signed public fields.
 function signatureValid(credential, trustedIssuerKey) {
@@ -77,12 +88,11 @@ export function createVerificationHandlers({
       reasonCode,
       ruleName: challenge.rule_name,
       ruleVersion: challenge.rule_version,
-      nonceStatus: reasonCode === 'CHALLENGE_REPLAYED' ? 'replayed' : reasonCode === 'CHALLENGE_EXPIRED' ? 'expired' : 'fresh',
+      nonceStatus: NONCE_STATUS_BY_REASON[reasonCode] ?? 'fresh',
       verifiedAt: now(),
       credentialId: challenge.credential_id,
       issuerName: ISSUER_NAME,
-      credentialExpiryStatus: NOT_CHECKED_EXPIRY.has(reasonCode) ? 'not_checked' :
-        reasonCode === 'CREDENTIAL_EXPIRED' ? 'expired' : 'valid',
+      credentialExpiryStatus: expiryStatusFor(reasonCode),
       measurements: {
         proofSizeBytes: Buffer.byteLength(JSON.stringify(submission.proof)),
         proofGenerationMs: submission.clientMeasurements?.proofGenerationMs ?? null,
@@ -98,7 +108,7 @@ export function createVerificationHandlers({
       records.insertResult(challenge.challenge_id, result);
       audit(createAuditEvent({
         service: 'app', type: 'verification.decided', actor: { kind: 'account', ...request.auth },
-        outcome: reason.decision === 'allow' ? 'success' : reasonCode === 'ISSUER_UNAVAILABLE' ? 'failure' : 'denied',
+        outcome: auditOutcomeFor(reason.decision, reasonCode),
         code: reasonCode,
         context: { resultId: result.resultId, challengeId: challenge.challenge_id, credentialId: challenge.credential_id },
         occurredAt: result.verifiedAt,

@@ -45,7 +45,7 @@ function summarize(values) {
     min: Number(sorted[0].toFixed(2)),
     median: Number(median.toFixed(2)),
     mean: Number((sum / sorted.length).toFixed(2)),
-    max: Number(sorted[sorted.length - 1].toFixed(2)),
+    max: Number(sorted.at(-1).toFixed(2)),
   };
 }
 

@@ -11,7 +11,7 @@ import { encodeBirthDate } from './birth-date.mjs';
 
 export const ISSUER_NAME = 'ZK Access Demo Issuer';
 export const CREDENTIAL_LIFETIME_SECONDS = 90 * 24 * 60 * 60;
-const SALT = /^[0-9]{1,78}$/;
+const SALT = /^\d{1,78}$/;
 const CREDENTIAL_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 // Build the handlers; the private key never leaves this process and the request body is never stored.

@@ -30,13 +30,12 @@ const DUMMY_PROOF = {
 };
 
 async function findFreePorts(count) {
-  const servers = [];
-  for (let i = 0; i < count; i++) {
+  const servers = await Promise.all(Array.from({ length: count }, async () => {
     const server = net.createServer();
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
-    servers.push(server);
-  }
+    return server;
+  }));
   const ports = servers.map((server) => server.address().port);
   await Promise.all(servers.map((server) => new Promise((resolve, reject) => {
     server.close((error) => (error ? reject(error) : resolve()));
@@ -143,7 +142,8 @@ async function waitForHealth(child, origin, expectedService) {
 }
 
 async function stopChild(child) {
-  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  if (!child) return;
+  if (child.exitCode !== null || child.signalCode !== null) return;
   const exited = once(child, 'exit');
   child.kill('SIGTERM');
   const timer = setTimeout(() => {
@@ -394,7 +394,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
+try {
+  await main();
+} catch (error) {
   console.error(error);
   process.exitCode = 1;
-});
+}

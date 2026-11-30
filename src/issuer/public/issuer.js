@@ -169,7 +169,7 @@ byId('issuer-user-form').addEventListener('submit', async (event) => {
   }
 });
 
-api('/api/session').then((value) => {
+api('/api/session').then(async (value) => {
   setSession(value);
-  if (session) { loadRecords(); loadIssuerUsers(); }
+  if (session) await Promise.all([loadRecords(), loadIssuerUsers()]);
 }).catch(() => setSession(null));

@@ -5,7 +5,12 @@ import { parseStrictJson } from '../strict-json.mjs';
 import { BN254_FIELD_MODULUS } from '../zk/field.mjs';
 
 const ALLOWED = new Set(['active', 'revoked', 'unknown']);
-const CANONICAL_DECIMAL = /^(0|[1-9][0-9]*)$/;
+const CANONICAL_DECIMAL = /^(0|[1-9]\d*)$/;
+const STATUS_BY_CODE = Object.freeze({
+  PAYLOAD_TOO_LARGE: 413,
+  UNSUPPORTED_MEDIA_TYPE: 415,
+  MALFORMED_INPUT: 400,
+});
 
 function tokenMatches(actual, expected) {
   if (typeof actual !== 'string') return false;
@@ -63,7 +68,7 @@ export function createIssuerStatusRouter({ serviceToken, lookupStatus }) {
       next(error);
       return;
     }
-    const status = code === 'PAYLOAD_TOO_LARGE' ? 413 : code === 'UNSUPPORTED_MEDIA_TYPE' ? 415 : 400;
+    const status = STATUS_BY_CODE[code] ?? 400;
     response.status(status).json({ code });
   });
   return router;
