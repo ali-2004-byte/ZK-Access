@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZK-Access — Member D Engineering Field Manual</title>
+<style>
+  :root {
+    --paper: #f7f4ed;
+    --surface: #fcfbf7;
+    --surface-2: #efeae0;
+    --code-bg: #f2eee5;
+    --border: #ddd6c7;
+    --border-strong: #c4baa6;
+
+    --ink: #1e1d1a;
+    --ink-soft: #4c4840;
+    --ink-muted: #706a5f;
+
+    --pine: #195b41;
+    --pine-bg: #e7f2ec;
+    --pine-bd: #8eb9a5;
+
+    --cobalt: #1c4c76;
+    --cobalt-bg: #e9f0f7;
+    --cobalt-bd: #93b3d0;
+
+    --ochre: #854a0b;
+    --ochre-bg: #faf0e1;
+    --ochre-bd: #d6b180;
+
+    --plum: #51396e;
+    --plum-bg: #f1ecf7;
+    --plum-bd: #b9a9cf;
+
+    --oxide: #922727;
+    --oxide-bg: #fbecec;
+    --oxide-bd: #d89b9b;
+
+    --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    --serif: "Charter", "Iowan Old Style", Georgia, serif;
+    --mono: "Cascadia Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --r: 8px;
+    --shadow: 0 1px 2px rgba(30, 29, 26, 0.05);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .shell {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 26px 24px 84px;
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 36px;
+    align-items: start;
+  }
+
+  /* Wayfinding Rail */
+  aside.rail {
+    position: sticky;
+    top: 22px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 15px 13px;
+    box-shadow: var(--shadow);
+  }
+  .rail-kicker {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin: 0 0 8px 8px;
+  }
+  nav.toc { display: flex; flex-direction: column; gap: 2px; }
+  nav.toc a {
+    display: block;
+    padding: 6px 8px;
+    border-radius: 5px;
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.35;
+    border-left: 2px solid transparent;
+    transition: background 110ms ease, color 110ms ease;
+  }
+  nav.toc a:hover { background: var(--surface-2); color: var(--ink); }
+  nav.toc a.active {
+    background: var(--cobalt-bg);
+    color: var(--cobalt);
+    font-weight: 600;
+    border-left-color: var(--cobalt);
+  }
+  a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-visible {
+    outline: 2px solid var(--cobalt);
+    outline-offset: 2px;
+  }
+
+  .rail-meter {
+    margin-top: 14px;
+    padding: 12px 8px 2px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .meter-row { display: flex; justify-content: space-between; margin-bottom: 5px; font-variant-numeric: tabular-nums; }
+  .bar-track {
+    height: 6px;
+    background: var(--surface-2);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .bar-fill { height: 100%; width: 0%; background: var(--pine); transition: width 180ms ease; }
+  .rail-foot { font-size: 11.5px; color: var(--ink-muted); line-height: 1.45; }
+
+  main { min-width: 0; }
+  .prose { max-width: 72ch; }
+
+  /* Masthead */
+  header.masthead {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--cobalt);
+    border-radius: var(--r);
+    padding: 22px 26px 18px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow);
+  }
+  .doc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: 28px;
+    line-height: 1.2;
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+  .lede { margin: 0 0 16px; color: var(--ink-soft); max-width: 72ch; }
+  .spec-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .spec-item {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+  }
+  .spec-label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+    margin-bottom: 2px;
+  }
+  .spec-val { font-weight: 600; color: var(--ink); }
+
+  /* Sections */
+  section { margin-top: 38px; scroll-margin-top: 22px; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    line-height: 1.25;
+    margin: 0 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .sec-num { font-family: var(--mono); font-size: 12.5px; color: var(--cobalt); margin-right: 7px; }
+  h3 { font-size: 15px; line-height: 1.35; margin: 0 0 6px; }
+  p { margin: 8px 0 12px; }
+  ul, ol { margin: 6px 0 12px 20px; padding: 0; }
+  li { margin: 4px 0; }
+
+  code, pre { font-family: var(--mono); font-size: 12.2px; }
+  code {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 11px 13px;
+    overflow-x: auto;
+    margin: 0;
+    line-height: 1.5;
+  }
+  .kw { color: var(--cobalt); font-weight: 600; }
+  .st { color: var(--pine); }
+  .cm { color: var(--ink-muted); font-style: italic; }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+    font-size: 13.5px;
+    box-shadow: var(--shadow);
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface-2);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-weight: 600;
+  }
+  tbody tr:hover { background: #f9f7f1; }
+  tbody tr:last-child td { border-bottom: none; }
+
+  .status {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .s-ok { background: var(--pine-bg); color: var(--pine); border-color: var(--pine-bd); }
+  .s-part { background: var(--ochre-bg); color: var(--ochre); border-color: var(--ochre-bd); }
+  .s-todo { background: var(--oxide-bg); color: var(--oxide); border-color: var(--oxide-bd); }
+
+  /* Figures */
+  figure.diagram {
+    margin: 14px 0 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .svg-scroll { overflow-x: auto; }
+  figcaption {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--ink-muted);
+  }
+
+  /* Interactive Pipeline Simulator */
+  .sim-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    margin: 12px 0 18px;
+  }
+  .preset-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .preset-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+    margin-right: 4px;
+  }
+  button.btn {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button.btn:hover { border-color: var(--cobalt); color: var(--cobalt); background: var(--cobalt-bg); }
+  button.btn.active { background: var(--cobalt); color: #fff; border-color: var(--cobalt); }
+
+  .sim-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .ctrl-field label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10.8px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+  }
+  .ctrl-field select {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+  }
+
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(105px, 1fr));
+    gap: 6px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .step-node {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 9px;
+    background: var(--paper);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .step-node .sn-num { font-family: var(--mono); font-size: 10px; color: var(--ink-muted); display: block; }
+  .step-node .sn-name { font-weight: 600; display: block; margin-top: 2px; }
+  .step-node.pass { background: var(--pine-bg); border-color: var(--pine-bd); color: var(--pine); }
+  .step-node.fail { background: var(--oxide-bg); border-color: var(--oxide-bd); color: var(--oxide); }
+  .step-node.warn { background: var(--ochre-bg); border-color: var(--ochre-bd); color: var(--ochre); }
+  .step-node.skip { opacity: 0.45; }
+
+  .sim-output {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .out-box {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+  .out-box .ob-k {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+    margin-bottom: 3px;
+  }
+  .out-box .ob-v { font-family: var(--mono); font-weight: 600; font-size: 12.5px; }
+  .sim-explain {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    font-size: 13.5px;
+    color: var(--ink);
+  }
+
+  /* Spatially Contiguous Code Seams */
+  .seam-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 15px 17px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .seam-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .seam-loc { font-family: var(--mono); font-size: 11.5px; color: var(--cobalt); }
+  .seam-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .anno-list { display: flex; flex-direction: column; gap: 8px; }
+  .anno {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--cobalt);
+    border-radius: 5px;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .anno.break { border-left-color: var(--oxide); background: #fdf9f9; }
+  .anno strong { display: block; font-size: 12px; font-family: var(--mono); margin-bottom: 2px; }
+
+  /* Two-col & Matrix */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; margin: 12px 0; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 15px 17px;
+    box-shadow: var(--shadow);
+  }
+  .card.c-cobalt { border-left: 4px solid var(--cobalt); }
+  .card.c-pine { border-left: 4px solid var(--pine); }
+
+  /* Checklist */
+  .check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .check-row input { margin-top: 3px; width: 15px; height: 15px; accent-color: var(--pine); cursor: pointer; }
+  tr.done-row td { background: #f3f8f5; }
+
+  /* Q&A */
+  .qa-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    margin: 10px 0 14px;
+    font-size: 13px;
+  }
+  .q-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 15px 17px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .q-card.reviewed { border-left: 4px solid var(--pine); }
+  .q-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+  .q-title { font-weight: 700; font-size: 15px; }
+  .q-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  details.answer { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 9px; }
+  details.answer summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cobalt);
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  details.answer summary::-webkit-details-marker { display: none; }
+  details.answer summary::before { content: "▸"; font-family: var(--mono); }
+  details.answer[open] summary::before { content: "▾"; }
+  .ans-body {
+    margin-top: 9px;
+    padding: 11px 14px;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+  }
+
+  @media (max-width: 960px) {
+    .shell { grid-template-columns: 1fr; gap: 20px; }
+    aside.rail { position: static; }
+    nav.toc { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+    nav.toc a { border-left: none; border-bottom: 2px solid transparent; }
+    nav.toc a.active { border-left-color: transparent; border-bottom-color: var(--cobalt); }
+    .seam-grid { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; font-size: 10.5pt; }
+    .shell { display: block; padding: 0; }
+    aside.rail, .qa-bar, .q-mark, .preset-bar, .sim-controls { display: none; }
+    .card, .seam-card, header.masthead, figure.diagram, table, .q-card, .sim-panel { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <aside class="rail" aria-label="Field Manual Navigation">
+    <div class="rail-kicker">Member D · Field Manual</div>
+    <nav class="toc" id="toc">
+      <a href="#sec-0">0. Concept Map (No Jargon)</a>
+      <a href="#sec-1">1. Trust Boundaries</a>
+      <a href="#sec-2">2. Four-Lock Crypto Chain</a>
+      <a href="#sec-3">3. Live Pipeline Simulator</a>
+      <a href="#sec-4">4. Annotated Code Seams</a>
+      <a href="#sec-5">5. Analogies &amp; Counterexamples</a>
+      <a href="#sec-6">6. Member D Gap Checklist</a>
+      <a href="#sec-7">7. Practical Defense Test</a>
+    </nav>
+    <div class="rail-meter">
+      <div class="meter-row"><span>QA Checklist</span><strong id="m-tasks">0 / 5</strong></div>
+      <div class="bar-track"><div class="bar-fill" id="b-tasks"></div></div>
+      <div class="meter-row"><span>Defense Scenarios</span><strong id="m-qa">0 / 5</strong></div>
+      <div class="bar-track"><div class="bar-fill" id="b-qa"></div></div>
+      <div class="rail-foot">
+        <strong>Repo state:</strong> Clean tree.<br>
+        43/54 tests pass pre-<code>npm ci</code> (11 need installed deps).
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="masthead">
+      <div class="doc-meta">
+        <span>ZK-Access · Systems &amp; Cryptographic Verification Manual</span>
+        <span>Verified Against Repo · 2026-11-30</span>
+      </div>
+      <h1>ZK-Access Codebase: First-Principles Audit Guide</h1>
+      <p class="lede">Built for Member D (security, QA, automation, packaging). Every cryptographic lock, HTTP seam, SQLite lock transition, and remaining gap is traced directly to the source files.</p>
+      <div class="spec-strip">
+        <div class="spec-item"><span class="spec-label">Issuer Service</span><span class="spec-val">127.0.0.1:3001 · Ed25519 + SQLite</span></div>
+        <div class="spec-item"><span class="spec-label">App Verifier</span><span class="spec-val">127.0.0.1:3000 · Express + Groth16</span></div>
+        <div class="spec-item"><span class="spec-label">Circuit</span><span class="spec-val">circuits/age18.circom (BN254)</span></div>
+        <div class="spec-item"><span class="spec-label">Remaining Gates</span><span class="spec-val">D1, D2, D3 verify, D4, D5 + A2</span></div>
+      </div>
+    </header>
+
+    <!-- SECTION 0 -->
+    <section id="sec-0">
+      <h2><span class="sec-num">00</span>Concept Map: Mechanism Before Jargon</h2>
+      <p class="prose">Each row derives the mechanism from the engineering problem first, then attaches its codebase term and file.</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:27%">Engineering Problem</th>
+            <th style="width:36%">Plain Mechanism</th>
+            <th style="width:19%">Formal Label</th>
+            <th style="width:18%">Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>User cannot self-attest any birth date; verifier cannot see the real date.</td>
+            <td>Issuer mixes <code>(birthDate, random salt)</code> through a one-way algebraic hash and signs only that locked digest.</td>
+            <td><strong>Poseidon Commitment</strong> + <strong>Ed25519</strong></td>
+            <td><code>src/zk/poseidon.mjs</code><br><code>src/credential-signing.mjs</code></td>
+          </tr>
+          <tr>
+            <td>SHA-256 costs ~25k+ arithmetic gates in a circuit—too heavy for browser proving.</td>
+            <td>Use a hash made purely of prime-field additions and <code>x⁵</code> steps (~240 gates per call).</td>
+            <td><strong>ZK-Friendly Hash</strong> (BN254 Poseidon)</td>
+            <td><code>circuits/age18.circom</code><br><code>src/zk/field.mjs</code></td>
+          </tr>
+          <tr>
+            <td>In modulo-<code>p</code> math, <code>5 − 18</code> wraps around to a huge positive field element.</td>
+            <td>Force numbers into 32 explicit binary wires before running <code>birthDate ≤ cutoff</code>.</td>
+            <td><strong>Bit-Decomposition Range Check</strong></td>
+            <td><code>circuits/age18.circom:15–27</code></td>
+          </tr>
+          <tr>
+            <td>Proof must bind <em>this</em> credential to <em>this</em> one-time server challenge.</td>
+            <td>Server issues a 248-bit random digest; circuit constrains output <code>Poseidon(challengeHash, commitment)</code>.</td>
+            <td><strong>Request Tag Binding</strong></td>
+            <td><code>src/zk/challenge-hash.mjs</code><br><code>circuits/age18.circom:34–37</code></td>
+          </tr>
+          <tr>
+            <td>Two JSON parsers can resolve duplicate keys differently (<code>{"a":1,"a":2}</code>).</td>
+            <td>Parse raw body text character-by-character before Express middleware, throwing on duplicates at any depth.</td>
+            <td><strong>Strict Canonical JSON</strong></td>
+            <td><code>src/strict-json.mjs</code></td>
+          </tr>
+          <tr>
+            <td>Localhost shares cookies across ports; concurrent tabs could spend one challenge twice.</td>
+            <td>Distinct cookie names per port + atomic SQLite <code>UPDATE … WHERE state='issued'</code> lock.</td>
+            <td><strong>Cookie Isolation</strong> + <strong>CAS Lock</strong></td>
+            <td><code>src/auth/session-manager.mjs</code><br><code>src/db/app-records.mjs:176</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 1 -->
+    <section id="sec-1">
+      <h2><span class="sec-num">01</span>Trust Boundaries &amp; Five Data Classes</h2>
+      <p class="prose">Every field in <code>docs/api-contract.md</code> has an allowed boundary ceiling (<em>Private → Transient Public → Internal → Sanitized → Measurement</em>). Two separate Node processes and browser-side WASM proving enforce that <code>birthDate</code> and <code>salt</code> never enter the App server.</p>
+
+      <figure class="diagram">
+        <div class="svg-scroll">
+          <svg viewBox="0 0 1020 416" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Trust Boundary Architecture">
+            <defs>
+              <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1L10 5L0 9z" fill="#4c4840"/></marker>
+              <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1L10 5L0 9z" fill="#195b41"/></marker>
+              <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1L10 5L0 9z" fill="#1c4c76"/></marker>
+            </defs>
+
+            <rect x="10" y="10" width="318" height="394" rx="9" fill="#f1ecf7" stroke="#b9a9cf" stroke-dasharray="6 4" stroke-width="1.5"/>
+            <text x="24" y="32" fill="#51396e" font-family="monospace" font-size="11" font-weight="bold">PRIVATE WITNESS ZONE (birthDate + salt)</text>
+
+            <rect x="24" y="46" width="290" height="80" rx="7" fill="#fcfbf7" stroke="#b9a9cf"/>
+            <text x="36" y="68" fill="#1e1d1a" font-family="sans-serif" font-size="13" font-weight="700">1. Issuer-Admin Browser (:3001 UI)</text>
+            <text x="36" y="88" fill="#4c4840" font-family="monospace" font-size="11">Input: birthDate + random salt</text>
+            <text x="36" y="107" fill="#195b41" font-family="monospace" font-size="11" font-weight="600">Downloads 9-field private JSON (≤ 4 KB)</text>
+
+            <rect x="24" y="206" width="290" height="182" rx="7" fill="#fcfbf7" stroke="#8eb9a5" stroke-width="1.5"/>
+            <text x="36" y="228" fill="#1e1d1a" font-family="sans-serif" font-size="13" font-weight="700">3. Operator Browser (prover-client.mjs)</text>
+            <text x="36" y="248" fill="#4c4840" font-family="monospace" font-size="11">• Parses 9-field JSON strictly</text>
+            <text x="36" y="267" fill="#4c4840" font-family="monospace" font-size="11">• Verifies SHA-256 of wasm/zkey</text>
+            <text x="36" y="286" fill="#4c4840" font-family="monospace" font-size="11">• Requests challenge (POST /api/challenges)</text>
+            <text x="36" y="305" fill="#51396e" font-family="monospace" font-size="11" font-weight="600">• Runs groth16.fullProve() IN WASM</text>
+            <text x="36" y="328" fill="#922727" font-family="monospace" font-size="11" font-weight="700">✗ birthDate &amp; salt NEVER leave browser</text>
+            <text x="36" y="349" fill="#195b41" font-family="monospace" font-size="11" font-weight="600">✓ Sends 6 public fields + proof</text>
+            <text x="36" y="367" fill="#195b41" font-family="monospace" font-size="11">  + 4 publicSignals (≤ 16 KB)</text>
+
+            <line x1="169" y1="126" x2="169" y2="202" stroke="#195b41" stroke-width="1.8" marker-end="url(#ap)"/>
+            <text x="177" y="169" fill="#195b41" font-family="monospace" font-size="11" font-weight="600">manual JSON handoff</text>
+
+            <rect x="364" y="10" width="312" height="152" rx="9" fill="#faf0e1" stroke="#d6b180" stroke-width="1.5"/>
+            <text x="378" y="32" fill="#854a0b" font-family="monospace" font-size="11" font-weight="bold">2. ISSUER SERVICE (127.0.0.1:3001)</text>
+            <text x="378" y="54" fill="#1e1d1a" font-family="monospace" font-size="11">• Validates calendar date ≤ UTC today</text>
+            <text x="378" y="72" fill="#1e1d1a" font-family="monospace" font-size="11">• Poseidon(YYYYMMDD, salt) → commitment</text>
+            <text x="378" y="90" fill="#1e1d1a" font-family="monospace" font-size="11">• Signs ZKACCESS-CRED-V1 (Ed25519)</text>
+            <text x="378" y="108" fill="#922727" font-family="monospace" font-size="11" font-weight="600">• Retains ZERO birthDate / salt / body</text>
+            <text x="378" y="128" fill="#4c4840" font-family="monospace" font-size="11">DB: issuer.sqlite · .local/issuer/*.pem</text>
+            <text x="378" y="146" fill="#4c4840" font-family="monospace" font-size="11">Cookie: zk_issuer_session (HttpOnly)</text>
+
+            <rect x="364" y="190" width="646" height="214" rx="9" fill="#e9f0f7" stroke="#93b3d0" stroke-width="1.5"/>
+            <text x="378" y="212" fill="#1c4c76" font-family="monospace" font-size="11" font-weight="bold">4. APP VERIFIER SERVICE (127.0.0.1:3000) — Untrusted Browser Boundary</text>
+
+            <rect x="378" y="226" width="322" height="164" rx="7" fill="#fcfbf7" stroke="#93b3d0"/>
+            <text x="390" y="246" fill="#1e1d1a" font-family="sans-serif" font-size="12.5" font-weight="700">POST /api/verifications (Fixed Order)</text>
+            <text x="390" y="266" fill="#4c4840" font-family="monospace" font-size="10.8">0. Session + Role + CSRF (before parse)</text>
+            <text x="390" y="284" fill="#4c4840" font-family="monospace" font-size="10.8">1. Strict JSON (≤16KB) + block PII keys</text>
+            <text x="390" y="302" fill="#4c4840" font-family="monospace" font-size="10.8">2. CAS Claim: issued → verifying</text>
+            <text x="390" y="320" fill="#4c4840" font-family="monospace" font-size="10.8">3. signalsMatch + Ed25519 + expiresAt</text>
+            <text x="390" y="338" fill="#854a0b" font-family="monospace" font-size="10.8" font-weight="600">4. Loopback status (2s timeout, no retry)</text>
+            <text x="390" y="356" fill="#195b41" font-family="monospace" font-size="10.8" font-weight="600">5. snarkjs.groth16.verify(vk, signals, proof)</text>
+            <text x="390" y="374" fill="#1c4c76" font-family="monospace" font-size="10.8" font-weight="600">6. Atomic TX: settle + result + audit</text>
+
+            <rect x="714" y="226" width="282" height="76" rx="7" fill="#fcfbf7" stroke="#93b3d0"/>
+            <text x="726" y="246" fill="#1e1d1a" font-family="sans-serif" font-size="12.5" font-weight="700">App SQLite (app.sqlite)</text>
+            <text x="726" y="266" fill="#4c4840" font-family="monospace" font-size="10.8">rules · challenges · verification_results</text>
+            <text x="726" y="284" fill="#4c4840" font-family="monospace" font-size="10.8">audit_events (UPDATE/DELETE triggers)</text>
+
+            <rect x="714" y="314" width="282" height="76" rx="7" fill="#fcfbf7" stroke="#93b3d0"/>
+            <text x="726" y="334" fill="#1e1d1a" font-family="sans-serif" font-size="12.5" font-weight="700">Role Projections (projectResult)</text>
+            <text x="726" y="354" fill="#195b41" font-family="monospace" font-size="10.8">Admin/Op: sanitized + timings + CSV</text>
+            <text x="726" y="372" fill="#854a0b" font-family="monospace" font-size="10.8">Viewer: sanitized ONLY (no export)</text>
+
+            <line x1="314" y1="86" x2="360" y2="86" stroke="#4c4840" stroke-width="1.8" marker-end="url(#ai)"/>
+            <line x1="314" y1="300" x2="374" y2="300" stroke="#1c4c76" stroke-width="1.8" marker-end="url(#ac)"/>
+            <line x1="520" y1="226" x2="520" y2="166" stroke="#4c4840" stroke-width="1.8" marker-end="url(#ai)"/>
+            <text x="530" y="180" fill="#854a0b" font-family="monospace" font-size="10.5" font-weight="600">POST /internal/credential-status (service token)</text>
+            <line x1="700" y1="264" x2="711" y2="264" stroke="#1c4c76" stroke-width="1.6" marker-end="url(#ac)"/>
+            <line x1="700" y1="352" x2="711" y2="352" stroke="#1c4c76" stroke-width="1.6" marker-end="url(#ac)"/>
+          </svg>
+        </div>
+        <figcaption>Figure 1 — Trust boundaries verified in <code>src/app/server.mjs</code>, <code>src/issuer/server.mjs</code>, and <code>src/app/public/prover-client.mjs</code>.</figcaption>
+      </figure>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section id="sec-2">
+      <h2><span class="sec-num">02</span>The Four-Lock Cryptographic Binding Chain</h2>
+      <p class="prose">A ZK inequality proof alone lets a user pick any favorable birth date. Four chained locks ensure the proven date is both <strong>issuer-attested</strong> and <strong>bound to one fresh server challenge</strong>.</p>
+
+      <figure class="diagram">
+        <div class="svg-scroll">
+          <svg viewBox="0 0 1020 226" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Four-Lock Binding Chain">
+            <defs><marker id="al" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1L10 5L0 9z" fill="#195b41"/></marker></defs>
+            <rect x="12" y="14" width="212" height="92" rx="7" fill="#f1ecf7" stroke="#b9a9cf" stroke-width="1.4"/>
+            <text x="24" y="36" fill="#51396e" font-family="monospace" font-size="11" font-weight="bold">PRIVATE WITNESS</text>
+            <text x="24" y="58" fill="#1e1d1a" font-family="monospace" font-size="12">birthDate (YYYYMMDD)</text>
+            <text x="24" y="77" fill="#1e1d1a" font-family="monospace" font-size="12">salt (BN254 scalar)</text>
+            <text x="24" y="95" fill="#4c4840" font-family="monospace" font-size="10.5">Browser memory only</text>
+
+            <rect x="260" y="14" width="240" height="92" rx="7" fill="#e7f2ec" stroke="#8eb9a5" stroke-width="1.4"/>
+            <text x="272" y="36" fill="#195b41" font-family="monospace" font-size="11" font-weight="bold">LOCK 1 &amp; 2 (CIRCUIT)</text>
+            <text x="272" y="56" fill="#1e1d1a" font-family="monospace" font-size="11">Num2Bits(32) on birth &amp; cutoff</text>
+            <text x="272" y="74" fill="#1e1d1a" font-family="monospace" font-size="11">birthDate ≤ cutoff (LessEqThan)</text>
+            <text x="272" y="92" fill="#1e1d1a" font-family="monospace" font-size="11">Poseidon(birthDate,salt)===comm</text>
+
+            <rect x="536" y="14" width="236" height="92" rx="7" fill="#faf0e1" stroke="#d6b180" stroke-width="1.4"/>
+            <text x="548" y="36" fill="#854a0b" font-family="monospace" font-size="11" font-weight="bold">LOCK 3 (ISSUER SIG)</text>
+            <text x="548" y="56" fill="#1e1d1a" font-family="monospace" font-size="11">Ed25519 over 5 fields:</text>
+            <text x="548" y="74" fill="#1e1d1a" font-family="monospace" font-size="11">[id, comm, iat, exp, issuer]</text>
+            <text x="548" y="92" fill="#4c4840" font-family="monospace" font-size="10.5">ZKACCESS-CRED-V1 + 4B lengths</text>
+
+            <rect x="808" y="14" width="200" height="92" rx="7" fill="#e9f0f7" stroke="#93b3d0" stroke-width="1.4"/>
+            <text x="820" y="36" fill="#1c4c76" font-family="monospace" font-size="11" font-weight="bold">LOCK 4 (REQUEST TAG)</text>
+            <text x="820" y="56" fill="#1e1d1a" font-family="monospace" font-size="11">requestTag ===</text>
+            <text x="820" y="74" fill="#1e1d1a" font-family="monospace" font-size="11">Poseidon(challengeHash, comm)</text>
+            <text x="820" y="92" fill="#4c4840" font-family="monospace" font-size="10.5">Server checks all 4 signals</text>
+
+            <line x1="224" y1="60" x2="257" y2="60" stroke="#195b41" stroke-width="1.8" marker-end="url(#al)"/>
+            <line x1="500" y1="60" x2="533" y2="60" stroke="#195b41" stroke-width="1.8" marker-end="url(#al)"/>
+            <line x1="772" y1="60" x2="805" y2="60" stroke="#195b41" stroke-width="1.8" marker-end="url(#al)"/>
+
+            <rect x="12" y="128" width="996" height="84" rx="7" fill="#efeae0" stroke="#c4baa6"/>
+            <text x="26" y="150" fill="#1e1d1a" font-family="sans-serif" font-size="12.5" font-weight="700">Exact publicSignals Array Order (Enforced in src/app/verification-request.mjs:85–92)</text>
+            <text x="26" y="174" fill="#195b41" font-family="monospace" font-size="12" font-weight="600">[0] requestTag</text>
+            <text x="250" y="174" fill="#854a0b" font-family="monospace" font-size="12" font-weight="600">[1] commitment</text>
+            <text x="480" y="174" fill="#1c4c76" font-family="monospace" font-size="12" font-weight="600">[2] cutoff</text>
+            <text x="710" y="174" fill="#51396e" font-family="monospace" font-size="12" font-weight="600">[3] challengeHash</text>
+            <text x="26" y="197" fill="#4c4840" font-family="monospace" font-size="11">Admin changing minimumAge (13–25) shifts only [2] cutoff at challenge issuance—no circuit recompile needed.</text>
+          </svg>
+        </div>
+        <figcaption>Figure 2 — <code>groth16.verify()</code> only confirms <em>some</em> witness fits the submitted signals; <code>publicSignalsMatchChallenge()</code> ties those signals to the session's stored challenge.</figcaption>
+      </figure>
+    </section>
+
+    <!-- SECTION 3: INTERACTIVE SIMULATOR -->
+    <section id="sec-3">
+      <h2><span class="sec-num">03</span>Interactive Verifier &amp; Challenge Pipeline Simulator</h2>
+      <p class="prose">Instead of tracing <code>verification-handlers.mjs</code> and <code>app-records.mjs</code> across static boxes, toggle any fault or attack below to observe the exact gate that halts execution, challenge state transition, HTTP output, and SQLite audit behavior.</p>
+
+      <div class="sim-panel" id="sim">
+        <div class="preset-bar">
+          <span class="preset-label">Presets:</span>
+          <button type="button" class="btn active" data-preset="valid">Valid Proof (AGE-01)</button>
+          <button type="button" class="btn" data-preset="concurrent">Concurrent Race (REPLAY-05)</button>
+          <button type="button" class="btn" data-preset="outage">Issuer Outage (REPLAY-12)</button>
+          <button type="button" class="btn" data-preset="pii">PII Leak (CRED-14)</button>
+          <button type="button" class="btn" data-preset="mismatch">Rule/Cutoff Swap (CRED-10)</button>
+          <button type="button" class="btn" data-preset="body100k">&gt;64 KB Audit Gap (T07)</button>
+        </div>
+
+        <div class="sim-controls">
+          <div class="ctrl-field">
+            <label for="s-auth">0. Auth &amp; CSRF</label>
+            <select id="s-auth">
+              <option value="ok">Operator + Valid CSRF</option>
+              <option value="viewer">Viewer (wrong role)</option>
+              <option value="nocsrf">Missing/Bad CSRF</option>
+            </select>
+          </div>
+          <div class="ctrl-field">
+            <label for="s-body">1. Body &amp; Schema</label>
+            <select id="s-body">
+              <option value="ok">Valid JSON ≤ 16 KB</option>
+              <option value="pii">Contains birthDate / salt</option>
+              <option value="dup">Duplicate JSON key</option>
+              <option value="20kb">Oversized 20 KB (16–64 KB)</option>
+              <option value="100kb">Oversized 100 KB (&gt;64 KB)</option>
+            </select>
+          </div>
+          <div class="ctrl-field">
+            <label for="s-chal">2. Challenge CAS</label>
+            <select id="s-chal">
+              <option value="issued">state='issued' (same session/cred)</option>
+              <option value="other">Other session or credId</option>
+              <option value="expired">Past expires_at_ms</option>
+              <option value="verifying">state='verifying' (concurrent)</option>
+              <option value="used">state='used' (already consumed)</option>
+            </select>
+          </div>
+          <div class="ctrl-field">
+            <label for="s-sig">3. Signals, Ed25519, Exp</label>
+            <select id="s-sig">
+              <option value="ok">All match + Sig valid + Unexpired</option>
+              <option value="mismatch">Signal/Cutoff mismatch</option>
+              <option value="badsig">Altered Ed25519 signature</option>
+              <option value="credexp">Credential &gt; 90 days old</option>
+            </select>
+          </div>
+          <div class="ctrl-field">
+            <label for="s-iss">4. Issuer Loopback</label>
+            <select id="s-iss">
+              <option value="active">200 {"status":"active"}</option>
+              <option value="revoked">200 {"status":"revoked"}</option>
+              <option value="unknown">200 {"status":"unknown"}</option>
+              <option value="timeout">Timeout (&gt;2s) / 503 / Malformed</option>
+            </select>
+          </div>
+          <div class="ctrl-field">
+            <label for="s-zk">5. Groth16 Verify</label>
+            <select id="s-zk">
+              <option value="valid">groth16.verify() === true</option>
+              <option value="invalid">groth16.verify() === false</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="stepper" id="stepper" aria-live="polite">
+          <div class="step-node" data-step="0"><span class="sn-num">Gate 0</span><span class="sn-name">Auth + CSRF</span></div>
+          <div class="step-node" data-step="1"><span class="sn-num">Gate 1</span><span class="sn-name">Strict Parse</span></div>
+          <div class="step-node" data-step="2"><span class="sn-num">Gate 2</span><span class="sn-name">CAS Claim</span></div>
+          <div class="step-node" data-step="3"><span class="sn-num">Gate 3</span><span class="sn-name">Signals &amp; Sig</span></div>
+          <div class="step-node" data-step="4"><span class="sn-num">Gate 4</span><span class="sn-name">Issuer Status</span></div>
+          <div class="step-node" data-step="5"><span class="sn-num">Gate 5</span><span class="sn-name">Groth16 Verify</span></div>
+          <div class="step-node" data-step="6"><span class="sn-num">Gate 6</span><span class="sn-name">Atomic TX</span></div>
+        </div>
+
+        <div class="sim-output">
+          <div class="out-box"><span class="ob-k">HTTP Response</span><span class="ob-v" id="out-http">—</span></div>
+          <div class="out-box"><span class="ob-k">Challenge Row State</span><span class="ob-v" id="out-chal">—</span></div>
+          <div class="out-box"><span class="ob-k">Audit Event Written</span><span class="ob-v" id="out-audit">—</span></div>
+          <div class="out-box"><span class="ob-k">Source Reference</span><span class="ob-v" id="out-src">—</span></div>
+        </div>
+        <div class="sim-explain" id="out-why"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: SPATIALLY CONTIGUOUS ANNOTATED CODE SEAMS -->
+    <section id="sec-4">
+      <h2><span class="sec-num">04</span>Show Me the Code: 5 Annotated Security Seams</h2>
+      <p class="prose">Each code excerpt sits directly beside what that line guarantees and what breaks if removed.</p>
+
+      <div class="seam-card">
+        <div class="seam-head">
+          <h3>1. Bit-Bounded Arithmetic Before Inequality</h3>
+          <span class="seam-loc">circuits/age18.circom:15–27 · src/zk/challenge-hash.mjs:8–9</span>
+        </div>
+        <div class="seam-grid">
+<pre><span class="kw">component</span> birthDateBits = Num2Bits(32);
+birthDateBits.in &lt;== birthDate;
+<span class="kw">component</span> cutoffBits = Num2Bits(32);
+cutoffBits.in &lt;== cutoff;
+<span class="kw">component</span> challengeBits = Num2Bits(248);
+challengeBits.in &lt;== challengeHash;
+
+<span class="kw">component</span> ageCheck = LessEqThan(32);
+ageCheck.in[0] &lt;== birthDate;
+ageCheck.in[1] &lt;== cutoff;
+ageCheck.out === 1;</pre>
+          <div class="anno-list">
+            <div class="anno"><strong>WHY 32-BIT RANGE CHECKS?</strong><code>YYYYMMDD</code> fits in 25 bits. Constraining both inputs to 32 bits prevents modulo-<code>p</code> wrap-around inside <code>LessEqThan(32)</code>.</div>
+            <div class="anno"><strong>WHY 248 BITS ON CHALLENGE?</strong>Matches <code>digest.subarray(0, 31)</code> (31 bytes = 248 bits), strictly smaller than BN254's ~254-bit prime so no field reduction ambiguity exists.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="seam-card">
+        <div class="seam-head">
+          <h3>2. Injective Domain-Separated Ed25519 Signing</h3>
+          <span class="seam-loc">src/credential-signing.mjs:3–37</span>
+        </div>
+        <div class="seam-grid">
+<pre><span class="kw">const</span> DOMAIN_TAG = Buffer.from(<span class="st">'ZKACCESS-CRED-V1'</span>, <span class="st">'ascii'</span>);
+<span class="kw">if</span> (index === 1 &amp;&amp; !CANONICAL_DECIMAL.test(value)) {
+  <span class="kw">throw new</span> TypeError(<span class="st">'commitment must have no leading zeros'</span>);
+}
+<span class="kw">const</span> length = Buffer.alloc(4);
+length.writeUInt32BE(bytes.length);
+parts.push(length, bytes);</pre>
+          <div class="anno-list">
+            <div class="anno"><strong>INJECTIVE ENCODING</strong>4-byte big-endian length prefixes prevent field boundary shifting (<code>"ab"+"c"</code> vs <code>"a"+"bc"</code>); the domain tag blocks cross-protocol signature replay.</div>
+            <div class="anno break"><strong>IF CANONICAL DECIMAL WERE SKIPPED</strong><code>"0123"</code> and <code>"123"</code> could share one commitment integer while producing different signed strings.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="seam-card">
+        <div class="seam-head">
+          <h3>3. Strict Raw JSON Before Express Object Parsing</h3>
+          <span class="seam-loc">src/strict-json.mjs:31–44 · src/app/verification-request.mjs:51–53</span>
+        </div>
+        <div class="seam-grid">
+<pre><span class="kw">const</span> object = Object.create(<span class="kw">null</span>);
+<span class="cm">// Inside parseStrictJson recursive loop:</span>
+<span class="kw">if</span> (Object.hasOwn(object, key)) {
+  <span class="kw">throw new</span> SyntaxError(<span class="st">`Duplicate JSON key: ${key}`</span>);
+}
+<span class="cm">// Inside parseVerificationRequest(text):</span>
+<span class="kw">if</span> (containsPrivateKey(request)) {
+  <span class="kw">throw new</span> TypeError(<span class="st">'PRIVATE_FIELD_SUBMITTED'</span>);
+}</pre>
+          <div class="anno-list">
+            <div class="anno"><strong>NULL-PROTOTYPE + NO DUPLICATES</strong>Prevents <code>__proto__</code> pollution and rejects duplicate-key smuggling before any schema check runs.</div>
+            <div class="anno break"><strong>IF express.json() RAN FIRST</strong>V8's parser silently keeps the last duplicate key, hiding smuggling attempts from the verifier.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="seam-card">
+        <div class="seam-head">
+          <h3>4. Atomic SQLite CAS Claim &amp; Crash Recovery</h3>
+          <span class="seam-loc">src/app/verification-handlers.mjs:91–141 · src/db/app-records.mjs:176–182</span>
+        </div>
+        <div class="seam-grid">
+<pre>claimed = records.transition(id, <span class="st">'issued'</span>, <span class="st">'verifying'</span>);
+<span class="kw">if</span> (!claimed) reasonCode = <span class="st">'CHALLENGE_REPLAYED'</span>;
+<span class="cm">// On startup (src/app/server.mjs:45):</span>
+records.recoverClaims(); <span class="cm">// verifying -&gt; issued</span>
+<span class="cm">// Inside decide() BEGIN IMMEDIATE TX:</span>
+records.transition(id, <span class="st">'verifying'</span>,
+  reason.consumesChallenge ? <span class="st">'used'</span> : <span class="st">'issued'</span>);</pre>
+          <div class="anno-list">
+            <div class="anno"><strong>CONCURRENT LINEARIZATION</strong>Only one request gets <code>changes === 1</code>. Concurrent races see <code>'verifying'</code> and fail immediately as <code>CHALLENGE_REPLAYED</code>.</div>
+            <div class="anno"><strong>AVAILABILITY SAFETY</strong><code>ISSUER_UNAVAILABLE</code> (503) or process crash restores <code>'issued'</code> so the challenge stays retryable until its 5-minute TTL.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="seam-card">
+        <div class="seam-head">
+          <h3>5. Trigger-Guarded Append-Only Audit &amp; CSV Formula Escape</h3>
+          <span class="seam-loc">src/db/audit-store.mjs:21–27 · src/app/result-handlers.mjs:11–16</span>
+        </div>
+        <div class="seam-grid">
+<pre><span class="kw">CREATE TRIGGER</span> audit_events_retention_only
+<span class="kw">BEFORE DELETE ON</span> audit_events
+  <span class="kw">WHEN NOT EXISTS</span> (
+    <span class="kw">SELECT</span> 1 <span class="kw">FROM</span> retention_guard
+    <span class="kw">WHERE</span> OLD.occurred_at_ms &lt; audit_cutoff_ms
+  )
+  <span class="kw">BEGIN SELECT RAISE</span>(ABORT, <span class="st">'...retention purge'</span>); <span class="kw">END</span>;
+
+<span class="cm">// CSV export formula guard:</span>
+<span class="kw">if</span> (/^[=+\-@\t\r]/.test(text)) text = <span class="st">`'<span class="kw">${text}</span>`</span>;</pre>
+          <div class="anno-list">
+            <div class="anno"><strong>DEFENSE IN DEPTH IN SQLITE</strong>Even compromised app logic cannot delete audit rows unless <code>purgeExpiredRecords()</code> inserts a guarded cutoff row in the same TX.</div>
+            <div class="anno"><strong>SPREADSHEET SAFETY</strong>Leading <code>= + - @</code> characters are prefixed with <code>'</code> so exported CSV reports cannot execute Excel formulas.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5 -->
+    <section id="sec-5">
+      <h2><span class="sec-num">05</span>Mental Model, Real-World Tradeoff &amp; Failure Modes</h2>
+      <div class="grid-2">
+        <div class="card c-cobalt">
+          <h3>Mental Model: Notary Wax Seal + Stamped Ticket</h3>
+          <ul>
+            <li><strong>Issuer:</strong> Inspects passport once, seals DOB + confetti (<code>salt</code>) inside an opaque envelope (<code>commitment</code>), stamps an unforgeable wax seal (<code>Ed25519</code>), and shreds its copy of DOB.</li>
+            <li><strong>App Challenge:</strong> Hands out a one-time numbered ticket (<code>challengeHash</code>) stamped with today's cutoff.</li>
+            <li><strong>Browser WASM:</strong> Proves sealed DOB ≤ cutoff and binds the receipt to today's ticket (<code>requestTag</code>) without opening the envelope.</li>
+            <li><strong>Tradeoff (<code>docs/limitations.md</code>):</strong> Public <code>credentialId</code> &amp; <code>commitment</code> protect your <em>birth date</em> completely, but two verifications of the <em>same</em> credential remain linkable by ID.</li>
+          </ul>
+        </div>
+        <div class="card c-pine">
+          <h3>3 Single-Line Counterexamples to Watch in Audits</h3>
+          <ol>
+            <li><strong>Drop <code>publicSignalsMatchChallenge</code>:</strong> Attacker runs <code>groth16.verify</code> with a valid proof for <code>cutoff = 20991231</code>—a minor passes.</li>
+            <li><strong>Check <code>status === 'revoked'</code> instead of requiring <code>=== 'active'</code>:</strong> Issuer crash or bad JSON fails <em>open</em> and accepts revoked credentials.</li>
+            <li><strong>Trust <code>clientMeasurements</code> or browser role headers:</strong> Server enforces roles purely from hashed <code>httpOnly</code> SQLite sessions and measures proof bytes + verify ms itself.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: ACTIONABLE MEMBER D CHECKLIST -->
+    <section id="sec-6">
+      <h2><span class="sec-num">06</span>Member D Execution Checklist (D1–D5 + A2)</h2>
+      <p class="prose">Verified against the repository on 2026-11-30. Progress saves locally in your browser.</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:22%">Work Package</th>
+            <th style="width:13%">Repo Status</th>
+            <th style="width:65%">Exact Remaining Action &amp; Verification Command</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><label class="check-row"><input type="checkbox" class="task-cb" data-id="d4"><span><strong>D4. Clean-Install</strong><br><code>docs/setup.md</code></span></label></td>
+            <td><span class="status s-part">Partial</span></td>
+            <td>Checkout has no <code>node_modules</code> (11/54 tests fail with <code>ERR_MODULE_NOT_FOUND</code>). Run <code>npm ci &amp;&amp; npm run local:setup &amp;&amp; npm run local:accounts &amp;&amp; npm test &amp;&amp; npm run zk:check &amp;&amp; npm run zk:bench -- --write</code>, then test service restart recovery.</td>
+          </tr>
+          <tr>
+            <td><label class="check-row"><input type="checkbox" class="task-cb" data-id="d1"><span><strong>D1. Threat Model</strong><br><code>docs/threat-model.md</code></span></label></td>
+            <td><span class="status s-part">Partial</span></td>
+            <td>Fix stale notes: <code>T05</code> says <em>"Persistent audit storage pending (A5)"</em> and <code>T08</code> says <em>"Browser flow pending"</em>—both are now implemented. Link each threat to live test files and record team/instructor sign-off.</td>
+          </tr>
+          <tr>
+            <td><label class="check-row"><input type="checkbox" class="task-cb" data-id="d2"><span><strong>D2. Test Matrix</strong><br><code>docs/test-matrix.md</code></span></label></td>
+            <td><span class="status s-part">Partial</span></td>
+            <td>Populate <em>Actual result</em>, <em>Evidence</em>, and <em>Status</em> columns for <code>CRED-01..16</code>, <code>REPLAY-01..13</code>, <code>T4</code>, and <code>T-final</code> (currently only <code>AGE-01..07</code> have them).</td>
+          </tr>
+          <tr>
+            <td><label class="check-row"><input type="checkbox" class="task-cb" data-id="d3"><span><strong>D3. Security Tests</strong><br><code>test/*.test.mjs</code></span></label></td>
+            <td><span class="status s-ok">Built (Verify)</span></td>
+            <td>Confirm all 95+ tests pass post-<code>npm ci</code>; add explicit assertions for any uncovered D2 row (e.g., documenting or aligning the 16 KB vs 64 KB audit boundary on <code>POST /api/verifications</code>).</td>
+          </tr>
+          <tr>
+            <td><label class="check-row"><input type="checkbox" class="task-cb" data-id="d5"><span><strong>D5 + A2. Final Gate</strong><br><code>docs/api-contract.md</code></span></label></td>
+            <td><span class="status s-todo">Not Started</span></td>
+            <td>Confirm outstanding <code>A2</code> draft notes (<code>SIGNALS_MISMATCH</code>, <code>CREDENTIAL_EXPIRED</code>, <code>clientMeasurements</code>) with team, confirm 100% pass rate (≥80% gate) &amp; zero critical defects, and link every report claim to evidence.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 7: DEFENSE QUESTIONS -->
+    <section id="sec-7">
+      <h2><span class="sec-num">07</span>Practical Defense Scenarios &amp; Model Answers</h2>
+      <div class="qa-bar">
+        <span>Try answering each scenario first (or verify it in the Section 3 Simulator), then expand the model answer.</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn" id="btn-exp">Expand all</button>
+          <button type="button" class="btn" id="btn-col">Collapse all</button>
+          <button type="button" class="btn" id="btn-rst">Reset checks</button>
+        </div>
+      </div>
+
+      <article class="q-card">
+        <div class="q-head">
+          <div class="q-title">Q1 (Crypto-API Seam): Rule Version Pinning Across an Admin Update</div>
+          <label class="q-mark"><input type="checkbox" class="qa-cb" data-id="q1"> Reviewed</label>
+        </div>
+        <p>At 12:04 UTC, an operator (age 19) requests a challenge under <code>minimumAge = 18</code>. At 12:05 UTC, the admin raises <code>minimumAge</code> to <code>21</code>. What happens when the operator submits the 12:04 challenge at 12:06 UTC—versus requesting a new 12:06 challenge and hacking browser JS to prove against the old age-18 cutoff?</p>
+        <details class="answer">
+          <summary>Show step-by-step model answer</summary>
+          <div class="ans-body">
+            <ol>
+              <li><strong>12:04 challenge submitted at 12:06:</strong> <code>challenge-handlers.mjs:41–43</code> froze <code>cutoff</code> (for 18), <code>ruleName</code>, and <code>ruleVersion</code> in the <code>challenges</code> row when issued. <code>verification-handlers.mjs:52–54</code> checks <code>publicSignals[2]</code> against <code>challenge.cutoff</code>—so it returns <strong>ALLOW (<code>PROOF_VALID</code>)</strong> under the 12:04 rule version, keeping audits reproducible.</li>
+              <li><strong>12:06 challenge with hacked age-18 cutoff:</strong> The 12:06 challenge holds the age-21 cutoff. Even though Groth16 math succeeds for the faked public cutoff, <code>publicSignalsMatchChallenge()</code> catches <code>signals[2] !== String(challenge.cutoff)</code>, returns <strong>DENY (<code>SIGNALS_MISMATCH</code>)</strong>, and consumes the challenge.</li>
+            </ol>
+          </div>
+        </details>
+      </article>
+
+      <article class="q-card">
+        <div class="q-head">
+          <div class="q-title">Q2 (Parser Seam): 20 KB vs. 100 KB Malicious Payloads on <code>POST /api/verifications</code></div>
+          <label class="q-mark"><input type="checkbox" class="qa-cb" data-id="q2"> Reviewed</label>
+        </div>
+        <p><code>verification-handlers.mjs:155</code> uses <code>express.text({ limit: '64kb' })</code> while <code>verification-request.mjs:6</code> enforces <code>MAX_BODY_BYTES = 16 * 1024</code>. Trace an authenticated, CSRF-valid <strong>20 KB</strong> vs. <strong>100 KB</strong> payload and identify the audit difference.</p>
+        <details class="answer">
+          <summary>Show step-by-step model answer</summary>
+          <div class="ans-body">
+            <ol>
+              <li><strong>Auth runs first:</strong> <code>mountEndpoints</code> (<code>src/http/endpoints.mjs:15</code>) runs <code>requireAction</code> before <code>express.text()</code>, preventing unauthenticated body buffering.</li>
+              <li><strong>20 KB payload:</strong> Passes <code>express.text</code> (<code>&lt;64kb</code>), fails <code>parseStrictJson(text, 16384)</code> in <code>submitHandler</code>, writes a <code>verification.rejected</code> audit event (<code>PAYLOAD_TOO_LARGE</code>), and returns HTTP <code>413 {"code":"PAYLOAD_TOO_LARGE"}</code>.</li>
+              <li><strong>100 KB payload:</strong> Rejected inside <code>express.text</code> with Express <code>PayloadTooLargeError</code> (<code>status: 413</code>), bypassing <code>submitHandler</code> straight to <code>mountFallbacks(app)</code> (<code>src/http/endpoints.mjs:29</code>). Client gets the same HTTP <code>413</code> code, <em>but</em> no <code>verification.rejected</code> audit event is written.</li>
+            </ol>
+          </div>
+        </details>
+      </article>
+
+      <article class="q-card">
+        <div class="q-head">
+          <div class="q-title">Q3 (Concurrency &amp; Crash): Double-Submit During Slow Issuer Lookup</div>
+          <label class="q-mark"><input type="checkbox" class="qa-cb" data-id="q3"> Reviewed</label>
+        </div>
+        <p>Two identical valid <code>POST /api/verifications</code> requests for one <code>challengeId</code> arrive 5 ms apart while the issuer takes 400 ms to answer. Trace both requests and explain what happens if Node crashes 200 ms into Request 1.</p>
+        <details class="answer">
+          <summary>Show step-by-step model answer</summary>
+          <div class="ans-body">
+            <ol>
+              <li><strong>Request 1 (t = 0 ms):</strong> Runs <code>records.transition(id, 'issued', 'verifying')</code>; SQLite commits atomically (<code>changes === 1</code>, <code>claimed = true</code>) and awaits <code>checkStatus()</code>.</li>
+              <li><strong>Request 2 (t = 5 ms):</strong> Sees state is <code>'verifying'</code> (not <code>'expired'</code>), gets <code>changes === 0</code> from CAS (<code>claimed = false</code>), skips crypto/issuer calls, and records <code>CHALLENGE_REPLAYED</code> without disturbing Request 1.</li>
+              <li><strong>Crash at t = 200 ms:</strong> On restart, <code>src/app/server.mjs:45</code> calls <code>records.recoverClaims()</code> (<code>UPDATE challenges SET state='issued' WHERE state='verifying'</code>), restoring the challenge until its original 5-minute expiry.</li>
+            </ol>
+          </div>
+        </details>
+      </article>
+
+      <article class="q-card">
+        <div class="q-head">
+          <div class="q-title">Q4 (Process Isolation): Cookie Names, Separate DBs &amp; Same-OS-Account Risk</div>
+          <label class="q-mark"><input type="checkbox" class="qa-cb" data-id="q4"> Reviewed</label>
+        </div>
+        <p>Why must the issuer and app use separate cookie names and SQLite files on localhost, and why does <code>docs/threat-model.md</code> (<code>T11</code>) still flag signing-key compromise when both run under one laptop account?</p>
+        <details class="answer">
+          <summary>Show step-by-step model answer</summary>
+          <div class="ans-body">
+            <ol>
+              <li><strong>Separate cookies &amp; DBs:</strong> Browsers share cookies across ports on <code>127.0.0.1</code>. Distinct names (<code>zk_app_session</code> vs <code>zk_issuer_session</code>) prevent cross-service session confusion, while separate SQLite files keep issuer revocation/user tables isolated from app DB bugs.</li>
+              <li><strong>Same-OS-account limit (<code>T11</code>):</strong> <code>scripts/local-setup.mjs</code> writes <code>.local/issuer/signing-private.pem</code> with mode <code>0o600</code>. Under a single OS user, RCE in the app process still has filesystem read rights to that key; production needs separate OS service accounts or HSM/KMS isolation.</li>
+            </ol>
+          </div>
+        </details>
+      </article>
+
+      <article class="q-card">
+        <div class="q-head">
+          <div class="q-title">Q5 (Data-Class Enforcement): Auditing Proposed Telemetry Additions</div>
+          <label class="q-mark"><input type="checkbox" class="qa-cb" data-id="q5"> Reviewed</label>
+        </div>
+        <p>A teammate suggests (a) returning <code>commitment</code> in <code>GET /api/results/:resultId</code>, and (b) logging the offending JSON body in <code>audit_events.context.note</code> on <code>PRIVATE_FIELD_SUBMITTED</code>. Cite the exact code guards blocking these and the damage if bypassed.</p>
+        <details class="answer">
+          <summary>Show step-by-step model answer</summary>
+          <div class="ans-body">
+            <ol>
+              <li><strong>Adding <code>commitment</code> to results:</strong> Blocked by <code>requireExactKeys(input, STORED_FIELDS)</code> in <code>src/contracts/verification-result.mjs:71</code> and stripped by <code>projectResult()</code>. Bypassing it exposes a linkable ID outside its transient scope and aids offline dictionary guessing on weak salts.</li>
+              <li><strong>Logging raw body in <code>context.note</code>:</strong> Violates <code>T08</code>/<code>CRED-14</code> by storing raw <code>birthDate</code>/<code>salt</code> inside the 90-day <code>audit_events</code> table. Blocked by <code>CONTEXT_FIELDS</code> allowlist + 128-char cap in <code>src/contracts/audit-event.mjs:24,75–78</code>; <code>verification-handlers.mjs:42–46</code> logs only <code>code: 'PRIVATE_FIELD_SUBMITTED'</code> with <code>{}</code> context.</li>
+            </ol>
+          </div>
+        </details>
+      </article>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  // 1. Pipeline Simulator Engine (models exact logic in endpoints.mjs & verification-handlers.mjs)
+  const PRESETS = {
+    valid:    { auth: 'ok', body: 'ok', chal: 'issued', sig: 'ok', iss: 'active', zk: 'valid' },
+    concurrent:{ auth: 'ok', body: 'ok', chal: 'verifying', sig: 'ok', iss: 'active', zk: 'valid' },
+    outage:   { auth: 'ok', body: 'ok', chal: 'issued', sig: 'ok', iss: 'timeout', zk: 'valid' },
+    pii:      { auth: 'ok', body: 'pii', chal: 'issued', sig: 'ok', iss: 'active', zk: 'valid' },
+    mismatch: { auth: 'ok', body: 'ok', chal: 'issued', sig: 'mismatch', iss: 'active', zk: 'valid' },
+    body100k: { auth: 'ok', body: '100kb', chal: 'issued', sig: 'ok', iss: 'active', zk: 'valid' },
+  };
+  const els = {
+    auth: document.getElementById('s-auth'),
+    body: document.getElementById('s-body'),
+    chal: document.getElementById('s-chal'),
+    sig:  document.getElementById('s-sig'),
+    iss:  document.getElementById('s-iss'),
+    zk:   document.getElementById('s-zk'),
+  };
+  const nodes = Array.from(document.querySelectorAll('#stepper .step-node'));
+  const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
+
+  function evaluateSim() {
+    const v = Object.fromEntries(Object.entries(els).map(([k, el]) => [k, el.value]));
+    let stopAt = 6, http = '200 { decision: "allow", reasonCode: "PROOF_VALID" }',
+        chal = 'issued → verifying → used', audit = 'verification.decided (PROOF_VALID)',
+        src = 'verification-handlers.mjs:61–107',
+        why = 'All 6 gates pass. Challenge moves atomically to used and sanitized result + measurements commit in one SQLite TX.';
+    let failKind = 'pass';
+
+    if (v.auth !== 'ok') {
+      stopAt = 0; failKind = 'fail';
+      const isRole = v.auth === 'viewer';
+      http = isRole ? '403 { code: "AUTH_DENIED" }' : '403 { code: "CSRF_INVALID" }';
+      chal = 'Untouched (auth runs before parse)';
+      audit = isRole ? 'authz.denied (AUTH_DENIED)' : 'csrf.rejected (CSRF_INVALID)';
+      src = 'http/endpoints.mjs:15 · http/authorization.mjs:45–54';
+      why = 'mountEndpoints() runs requireAction before express.text() even buffers the request body.';
+    } else if (v.body === '100kb') {
+      stopAt = 1; failKind = 'warn';
+      http = '413 { code: "PAYLOAD_TOO_LARGE" }';
+      chal = 'Untouched';
+      audit = 'NONE (caught by express.text before submitHandler)';
+      src = 'verification-handlers.mjs:155 · http/endpoints.mjs:29';
+      why = 'Important Member D seam: payloads >64 KB are aborted by Express middleware before submitHandler() can call reject()/audit().';
+    } else if (v.body !== 'ok') {
+      stopAt = 1; failKind = 'fail';
+      const code = v.body === 'pii' ? 'PRIVATE_FIELD_SUBMITTED' : v.body === '20kb' ? 'PAYLOAD_TOO_LARGE' : 'MALFORMED_INPUT';
+      http = `${v.body === '20kb' ? 413 : 400} { code: "${code}" }`;
+      chal = 'Untouched (early parse rejection)';
+      audit = `verification.rejected (${code}, context: {})`;
+      src = 'verification-request.mjs:51–54 · verification-handlers.mjs:42–48';
+      why = 'parseStrictJson() catches 16–64 KB sizes and duplicate keys; containsPrivateKey() blocks birthDate/salt at any depth with zero value logging.';
+    } else if (v.chal === 'other') {
+      stopAt = 2; failKind = 'fail';
+      http = '404 { code: "CHALLENGE_NOT_FOUND" }';
+      chal = 'Untouched (uniform 404 prevents probing)';
+      audit = 'verification.rejected (CHALLENGE_NOT_FOUND)';
+      src = 'verification-handlers.mjs:121–126';
+      why = 'Unknown ID, wrong session hash, and wrong credentialId all return identical 404 CHALLENGE_NOT_FOUND without consuming the real owner’s challenge.';
+    } else if (v.chal === 'expired') {
+      stopAt = 2; failKind = 'fail';
+      http = '200 { decision: "deny", reasonCode: "CHALLENGE_EXPIRED" }';
+      chal = 'issued → expired';
+      audit = 'verification.decided (CHALLENGE_EXPIRED)';
+      src = 'verification-handlers.mjs:130–132';
+      why = 'Challenge exceeded its 5-minute (or configured) TTL before claim; recorded as expired deny.';
+    } else if (v.chal === 'verifying' || v.chal === 'used') {
+      stopAt = 2; failKind = 'fail';
+      http = '200 { decision: "deny", reasonCode: "CHALLENGE_REPLAYED" }';
+      chal = `Remains '${v.chal}' (CAS changes === 0)`;
+      audit = 'verification.decided (CHALLENGE_REPLAYED)';
+      src = 'verification-handlers.mjs:134–136 · app-records.mjs:176';
+      why = 'Compare-and-set UPDATE WHERE state="issued" matched 0 rows. Request aborts before Ed25519, issuer status, or Groth16.';
+    } else if (v.sig !== 'ok') {
+      stopAt = 3; failKind = 'fail';
+      const rc = v.sig === 'mismatch' ? 'SIGNALS_MISMATCH' : v.sig === 'badsig' ? 'SIGNATURE_INVALID' : 'CREDENTIAL_EXPIRED';
+      http = `200 { decision: "deny", reasonCode: "${rc}" }`;
+      chal = 'issued → verifying → used';
+      audit = `verification.decided (${rc})`;
+      src = 'verification-handlers.mjs:52–56';
+      why = `Claimed challenge fails at ${rc} inside evaluate() and is consumed in decide() to prevent oracle probing.`;
+    } else if (v.iss !== 'active') {
+      stopAt = 4;
+      if (v.iss === 'timeout') {
+        failKind = 'warn';
+        http = '503 { decision: "deny", reasonCode: "ISSUER_UNAVAILABLE" }';
+        chal = 'issued → verifying → issued (RETRYABLE)';
+        audit = 'verification.decided (ISSUER_UNAVAILABLE, no body logged)';
+        src = 'verification-handlers.mjs:60,93 · issuer-status-client.mjs:30–72';
+        why = 'Fail-closed on outage/timeout (>2s, 1 attempt), but consumesChallenge is false so operator can retry before expiry.';
+      } else {
+        failKind = 'fail';
+        const rc = v.iss === 'revoked' ? 'CREDENTIAL_REVOKED' : 'CREDENTIAL_UNKNOWN';
+        http = `200 { decision: "deny", reasonCode: "${rc}" }`;
+        chal = 'issued → verifying → used';
+        audit = `verification.decided (${rc})`;
+        src = 'verification-handlers.mjs:57–59';
+        why = `Definitive issuer status (${v.iss}) denies and consumes the challenge atomically.`;
+      }
+    } else if (v.zk !== 'valid') {
+      stopAt = 5; failKind = 'fail';
+      http = '200 { decision: "deny", reasonCode: "PROOF_INVALID" }';
+      chal = 'issued → verifying → used';
+      audit = 'verification.decided (PROOF_INVALID)';
+      src = 'verification-handlers.mjs:61–64 · proof-engine.mjs:9–15';
+      why = 'Groth16 pairing check returned false (or malformed curve points caught safely); challenge is consumed.';
+    }
+
+    nodes.forEach((n, i) => {
+      n.className = 'step-node';
+      if (i < stopAt) n.classList.add('pass');
+      else if (i === stopAt) n.classList.add(stopAt === 6 ? 'pass' : failKind);
+      else n.classList.add('skip');
+    });
+    document.getElementById('out-http').textContent = http;
+    document.getElementById('out-chal').textContent = chal;
+    document.getElementById('out-audit').textContent = audit;
+    document.getElementById('out-src').textContent = src;
+    document.getElementById('out-why').textContent = why;
+  }
+
+  Object.values(els).forEach((el) => el.addEventListener('change', () => {
+    presetBtns.forEach((b) => b.classList.remove('active'));
+    evaluateSim();
+  }));
+  presetBtns.forEach((btn) => btn.addEventListener('click', () => {
+    const p = PRESETS[btn.dataset.preset];
+    Object.entries(p).forEach(([k, val]) => { els[k].value = val; });
+    presetBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    evaluateSim();
+  }));
+  evaluateSim();
+
+  // 2. Persistent Checklist & QA Progress Meters
+  const STORE_KEY = 'zk-access-member-d-progress-v1';
+  const loadState = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };
+  const saveState = (s) => { try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch {} };
+
+  const taskCbs = Array.from(document.querySelectorAll('.task-cb'));
+  const qaCbs = Array.from(document.querySelectorAll('.qa-cb'));
+
+  function syncMeters() {
+    const td = taskCbs.filter((c) => c.checked).length;
+    const qd = qaCbs.filter((c) => c.checked).length;
+    document.getElementById('m-tasks').textContent = `${td} / ${taskCbs.length}`;
+    document.getElementById('b-tasks').style.width = `${(td / taskCbs.length) * 100}%`;
+    document.getElementById('m-qa').textContent = `${qd} / ${qaCbs.length}`;
+    document.getElementById('b-qa').style.width = `${(qd / qaCbs.length) * 100}%`;
+  }
+
+  const saved = loadState();
+  taskCbs.forEach((cb) => {
+    cb.checked = Boolean(saved[cb.dataset.id]);
+    cb.closest('tr')?.classList.toggle('done-row', cb.checked);
+    cb.addEventListener('change', () => {
+      const s = loadState(); s[cb.dataset.id] = cb.checked; saveState(s);
+      cb.closest('tr')?.classList.toggle('done-row', cb.checked);
+      syncMeters();
+    });
+  });
+  qaCbs.forEach((cb) => {
+    cb.checked = Boolean(saved[cb.dataset.id]);
+    cb.closest('.q-card')?.classList.toggle('reviewed', cb.checked);
+    cb.addEventListener('change', () => {
+      const s = loadState(); s[cb.dataset.id] = cb.checked; saveState(s);
+      cb.closest('.q-card')?.classList.toggle('reviewed', cb.checked);
+      syncMeters();
+    });
+  });
+  syncMeters();
+
+  const answers = () => document.querySelectorAll('details.answer');
+  document.getElementById('btn-exp')?.addEventListener('click', () => answers().forEach((d) => { d.open = true; }));
+  document.getElementById('btn-col')?.addEventListener('click', () => answers().forEach((d) => { d.open = false; }));
+  document.getElementById('btn-rst')?.addEventListener('click', () => {
+    saveState({});
+    [...taskCbs, ...qaCbs].forEach((cb) => {
+      cb.checked = false;
+      cb.closest('tr')?.classList.remove('done-row');
+      cb.closest('.q-card')?.classList.remove('reviewed');
+    });
+    syncMeters();
+  });
+
+  // 3. Sticky Rail Scroll-Spy
+  const tocLinks = Array.from(document.querySelectorAll('#toc a'));
+  const secs = tocLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if ('IntersectionObserver' in window && secs.length) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) tocLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#${e.target.id}`));
+      }
+    }, { rootMargin: '-15% 0px -72% 0px' });
+    secs.forEach((s) => io.observe(s));
+  }
+})();
+</script>
+</body>
+</html>
