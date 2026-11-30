@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 475" width="960" height="475" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0B7A8C"/>
+    </marker>
+    <marker id="arrow-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0D2438"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="475" fill="#FFFFFF"/>
+
+  <!-- Privacy Boundary Top Badge (clear of boxes) -->
+  <line x1="316" y1="26" x2="316" y2="462" stroke="#A82835" stroke-width="2" stroke-dasharray="4 4"/>
+  <rect x="249" y="5" width="134" height="19" rx="9.5" fill="#A82835"/>
+  <text x="316" y="18" font-size="9.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">PRIVACY BOUNDARY</text>
+
+  <!-- Zone 1: Private Witness & Browser Zone -->
+  <rect x="14" y="30" width="276" height="432" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="26" y="51" font-size="11" font-weight="700" fill="#92400E" letter-spacing="0.3">ZONE 1 · BROWSER / PRIVATE WITNESS</text>
+
+  <!-- Issuer Admin Browser -->
+  <rect x="26" y="65" width="252" height="106" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="1.3"/>
+  <text x="38" y="85" font-size="12" font-weight="700" fill="#0D2438">Issuer-Admin Browser (:3001 UI)</text>
+  <text x="38" y="103" font-size="10.2" fill="#334155">Enters synthetic DOB + random salt</text>
+  <text x="38" y="119" font-size="10.2" fill="#334155">Downloads 9-field private JSON (&lt;= 4 KB)</text>
+  <rect x="38" y="132" width="228" height="26" rx="4" fill="#FEF3C7"/>
+  <text x="46" y="149" font-size="9.8" font-weight="600" fill="#92400E">Private Witness: birthDate + salt stay local</text>
+
+  <!-- Manual File Handoff Arrow -->
+  <line x1="152" y1="171" x2="152" y2="206" stroke="#B45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <rect x="57" y="177" width="190" height="20" rx="4" fill="#FFFBEB" stroke="#F59E0B" stroke-width="0.9"/>
+  <text x="152" y="191" font-size="9.8" font-weight="600" fill="#92400E" text-anchor="middle">Local credential.json handoff</text>
+
+  <!-- Operator Browser -->
+  <rect x="26" y="210" width="252" height="134" rx="8" fill="#FFFFFF" stroke="#0B7A8C" stroke-width="1.5"/>
+  <text x="38" y="230" font-size="12" font-weight="700" fill="#0D2438">Operator Browser (:3000 UI)</text>
+  <text x="38" y="248" font-size="10" fill="#334155">Verifies WASM/zkey SHA-256 digests</text>
+  <text x="38" y="264" font-size="10" fill="#334155">Solves Groth16 proof in WebAssembly</text>
+  <text x="38" y="280" font-size="10" fill="#334155">Filters history &amp; exports CSV/JSON</text>
+  <rect x="38" y="294" width="228" height="36" rx="4" fill="#EEF6F8"/>
+  <text x="46" y="309" font-size="9.5" font-weight="600" fill="#0B7A8C">Sends ONLY 6 public credential fields +</text>
+  <text x="46" y="322" font-size="9.5" font-weight="600" fill="#0B7A8C">Groth16 proof (~724 B) + 4 publicSignals</text>
+
+  <!-- Admin & Viewer Browsers -->
+  <rect x="26" y="358" width="252" height="88" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+  <text x="38" y="378" font-size="11.8" font-weight="700" fill="#0D2438">App Admin &amp; Viewer Browsers</text>
+  <text x="38" y="396" font-size="10" fill="#334155">Admin: users, age rule (13–25), audit log</text>
+  <text x="38" y="412" font-size="10" fill="#334155">Viewer: sanitized history (no timings/export)</text>
+  <text x="38" y="431" font-size="9.8" font-weight="600" fill="#A82835">Zero private witness access</text>
+
+  <!-- Zone 2: Local Node Services -->
+  <rect x="344" y="30" width="328" height="432" rx="10" fill="#F0F8FA" stroke="#0B7A8C" stroke-width="1.6"/>
+  <text x="358" y="51" font-size="11" font-weight="700" fill="#0B7A8C" letter-spacing="0.3">ZONE 2 · LOOPBACK SERVICES (NODE.JS 24)</text>
+
+  <!-- Issuer Service -->
+  <rect x="358" y="65" width="300" height="122" rx="8" fill="#FFFFFF" stroke="#0D2438" stroke-width="1.5"/>
+  <text x="372" y="86" font-size="12" font-weight="700" fill="#0D2438">Issuer Service (127.0.0.1:3001)</text>
+  <text x="372" y="104" font-size="10.2" fill="#334155">Express 5 · strictJsonBody · scrypt + lockouts</text>
+  <text x="372" y="120" font-size="10.2" fill="#334155">Calendar validation · Poseidon · Ed25519 sign</text>
+  <text x="372" y="136" font-size="10.2" fill="#334155">Credential revocation · retention purge (90d)</text>
+  <rect x="372" y="148" width="272" height="26" rx="4" fill="#EEF6F8"/>
+  <text x="380" y="165" font-size="9.8" font-weight="600" fill="#0D2438">POST /internal/credential-status (1 KB cap)</text>
+
+  <!-- Loopback Status Arrow -->
+  <line x1="508" y1="224" x2="508" y2="189" stroke="#0D2438" stroke-width="1.8" marker-end="url(#arrow-navy)"/>
+  <rect x="382" y="194" width="252" height="22" rx="4" fill="#E2E8F0"/>
+  <text x="508" y="209" font-size="9.5" font-weight="600" fill="#0D2438" text-anchor="middle">x-issuer-status-token · 2s timeout · Fail-closed 503</text>
+
+  <!-- App / Verifier Service -->
+  <rect x="358" y="226" width="300" height="220" rx="8" fill="#FFFFFF" stroke="#0B7A8C" stroke-width="1.6"/>
+  <text x="372" y="247" font-size="12" font-weight="700" fill="#0D2438">App &amp; Verifier Service (127.0.0.1:3000)</text>
+  <text x="372" y="266" font-size="10.2" fill="#334155">1. Cookie Session (HttpOnly; SameSite=Strict)</text>
+  <text x="372" y="283" font-size="10.2" fill="#334155">2. Role Guard (admin/operator/viewer) + CSRF</text>
+  <text x="372" y="300" font-size="10.2" fill="#334155">3. Challenge Issuer (5m TTL, 10/min, UTC cutoff)</text>
+  <text x="372" y="317" font-size="10.2" fill="#334155">4. Ordered Verifier Engine (age18-groth16-v1):</text>
+  <text x="382" y="333" font-size="9.2" fill="#475569"><tspan font-family="Consolas, monospace">strictJsonBody</tspan> (&lt;=16 KB) -&gt; atomic claim -&gt; signals</text>
+  <text x="382" y="347" font-size="9.6" fill="#475569">-&gt; Ed25519 -&gt; expiry -&gt; status -&gt; snarkjs verify</text>
+  <text x="372" y="366" font-size="10.2" fill="#334155">5. Policy Engine (13–25 rules) &amp; Sanitized Export</text>
+  <rect x="372" y="382" width="272" height="50" rx="4" fill="#FDECEF"/>
+  <text x="380" y="399" font-size="9.6" font-weight="600" fill="#A82835">Rejects PRIVATE_FIELD_SUBMITTED if body</text>
+  <text x="380" y="414" font-size="9.6" font-weight="600" fill="#A82835">contains birthDate or salt (pre-claim audit)</text>
+
+  <!-- Arrows crossing Privacy Boundary with clean white pill labels -->
+  <line x1="278" y1="115" x2="356" y2="115" stroke="#0B7A8C" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <rect x="284" y="94" width="64" height="16" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.6"/>
+  <text x="316" y="105" font-size="8.8" font-weight="700" fill="#0B7A8C" text-anchor="middle">Issue / Revoke</text>
+
+  <line x1="278" y1="277" x2="356" y2="277" stroke="#0B7A8C" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <rect x="284" y="256" width="64" height="16" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.6"/>
+  <text x="316" y="267" font-size="8.8" font-weight="700" fill="#0B7A8C" text-anchor="middle">Proof POST</text>
+
+  <line x1="278" y1="402" x2="356" y2="402" stroke="#0D2438" stroke-width="1.6" marker-end="url(#arrow-navy)"/>
+  <rect x="284" y="381" width="64" height="16" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.6"/>
+  <text x="316" y="392" font-size="8.8" font-weight="700" fill="#0D2438" text-anchor="middle">Admin / Read</text>
+
+  <!-- Zone 3: Persistence & Secrets -->
+  <rect x="692" y="30" width="254" height="432" rx="10" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+  <text x="706" y="51" font-size="11" font-weight="700" fill="#334155" letter-spacing="0.3">ZONE 3 · LOCAL STORAGE</text>
+
+  <!-- Issuer DB & Key -->
+  <rect x="704" y="65" width="230" height="122" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+  <text x="716" y="85" font-size="11.5" font-weight="700" fill="#0D2438">.local/issuer/ &amp; issuer.sqlite</text>
+  <text x="716" y="104" font-size="10" fill="#334155">• Ed25519 private signing key</text>
+  <text x="716" y="120" font-size="10" fill="#334155">• Metadata: ID, commit, signature,</text>
+  <text x="724" y="134" font-size="10" fill="#334155">status (zero birthDate / salt)</text>
+  <text x="716" y="151" font-size="10" fill="#334155">• Trigger-locked issuer audit log</text>
+  <text x="716" y="172" font-size="9.5" font-weight="600" fill="#1B7A4B">Git-ignored · ZK_ACCESS_ROOT safe</text>
+
+  <!-- App DB -->
+  <rect x="704" y="226" width="230" height="162" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+  <text x="716" y="246" font-size="11.5" font-weight="700" fill="#0D2438">.local/app/app.sqlite (WAL)</text>
+  <text x="716" y="265" font-size="10" fill="#334155">• Scrypt users + lockouts (5 fails)</text>
+  <text x="716" y="282" font-size="10" fill="#334155">• Hashed sessions (30m idle / 8h)</text>
+  <text x="716" y="299" font-size="10" fill="#334155">• Challenges (248-bit SHA-256 hash)</text>
+  <text x="716" y="316" font-size="10" fill="#334155">• Versioned age rules (13–25)</text>
+  <text x="716" y="333" font-size="10" fill="#334155">• Sanitized decisions (90d TTL)</text>
+  <text x="716" y="350" font-size="10" fill="#334155">• Trigger-locked audit_events</text>
+  <text x="716" y="371" font-size="9.5" font-weight="600" fill="#0B7A8C">HMAC-redacted audit context fields</text>
+
+  <!-- Shared OS Account Boundary Callout -->
+  <rect x="704" y="398" width="230" height="48" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="714" y="415" font-size="9.6" font-weight="700" fill="#92400E">Boundary Note (T11):</text>
+  <text x="714" y="429" font-size="9.2" fill="#78350F">Demo runs under 1 OS user account;</text>
+  <text x="714" y="441" font-size="9.2" fill="#78350F">prod deployment requires split UIDs.</text>
+
+  <!-- Service to DB Arrows -->
+  <line x1="658" y1="126" x2="702" y2="126" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-navy)"/>
+  <line x1="658" y1="307" x2="702" y2="307" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-navy)"/>
+</svg>

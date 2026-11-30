@@ -1,7 +1,8 @@
 # ZK Access Final Technical Report
 
 **Project:** Proposal 19 — ZK Access: Privacy-Preserving Eligibility Proof (Class 2, Group 4)  
-**Scope:** Local age-eligibility zero-knowledge proof demonstrator built on Node.js `v24.14.1`, Express 5, `node:sqlite`, Circom `2.2.3`, and `snarkjs` `0.7.6`.
+**Scope:** Local age-eligibility zero-knowledge proof demonstrator built on Node.js `v24.14.1`, Express 5, `node:sqlite`, Circom `2.2.3`, and `snarkjs` `0.7.6`.  
+**Submission PDF:** [ZK_Access_Final_Report.pdf](ZK_Access_Final_Report.pdf) (compiled reproducibly from [zk-access-report.typ](report/zk-access-report.typ)).
 
 ---
 
