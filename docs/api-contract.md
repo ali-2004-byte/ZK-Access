@@ -159,5 +159,7 @@ Allowed context keys: `action`, `method`, `route` (pattern such as `/api/results
 
 The Member C review confirmed that the current result fields support the dashboard, result details, and exports. The browser uses the distinct `AUTH_REQUIRED` and `AUTH_DENIED` codes for operator feedback. The demo also confirmed that the viewer receives sanitized results and that the server refuses viewer exports.
 
-1. B: confirm the verification order and the use of `engineVersion` for the circuit and verifier version.
-2. Team: confirm whether `SIGNALS_MISMATCH` should consume the challenge as implemented or be an early rejection.
+Closed A2 confirmations:
+
+1. **Verification order and `engineVersion`:** Confirmed in `src/app/verification-handlers.mjs` and `src/app/proof-engine.mjs` (`engineVersion = 'age18-groth16-v1'`): check order after challenge claim is `SIGNALS_MISMATCH` -> `SIGNATURE_INVALID` -> `CREDENTIAL_EXPIRED` -> issuer status (`CREDENTIAL_REVOKED` / `CREDENTIAL_UNKNOWN` / `ISSUER_UNAVAILABLE`) -> Groth16 `PROOF_INVALID` -> `PROOF_VALID`. Optional `clientMeasurements` (`{ proofGenerationMs }`) is strictly validated in `src/app/verification-request.mjs` (`proofSizeBytes` is computed server-side in `src/app/verification-handlers.mjs`) and covered by `test/verification-request.test.mjs`.
+2. **`SIGNALS_MISMATCH` challenge consumption:** Confirmed `consumesChallenge: true` as implemented in `src/contracts/verification-result.mjs` and verified by `test/issuance-verification.test.mjs` and `test/contracts.test.mjs` so an operator cannot brute-force mutated public signals on a claimed challenge.
