@@ -3,6 +3,14 @@ import express from 'express';
 import { sendApiError } from '../contracts/error-codes.mjs';
 import { parseStrictJson } from '../strict-json.mjs';
 
+// Map express.text / raw-body parser failures to safe API error codes.
+export function bodyErrorCode(error) {
+  if (error?.status === 413) return 'PAYLOAD_TOO_LARGE';
+  if (error?.status === 415) return 'UNSUPPORTED_MEDIA_TYPE';
+  if (error?.status === 400 || error instanceof TypeError) return 'MALFORMED_INPUT';
+  return null;
+}
+
 // Send a fixed API error after running any rejection hook.
 async function sendRejection(request, response, code, onError) {
   await onError?.(request, code);
@@ -12,25 +20,25 @@ async function sendRejection(request, response, code, onError) {
 
 // Middleware chain that reads raw JSON text up to maxBytes and maps transport/body errors.
 export function rawJsonBody(maxBytes, { onError } = {}) {
+  const parseText = express.text({ type: 'application/json', limit: maxBytes });
   return [
     async (request, response, next) => {
       if (!request.is('application/json')) {
         await sendRejection(request, response, 'UNSUPPORTED_MEDIA_TYPE', onError);
         return;
       }
-      next();
-    },
-    express.text({ type: 'application/json', limit: maxBytes }),
-    async (error, request, response, next) => {
-      let code = null;
-      if (error?.status === 413) code = 'PAYLOAD_TOO_LARGE';
-      else if (error?.status === 415) code = 'UNSUPPORTED_MEDIA_TYPE';
-      else if (error?.status === 400 || error instanceof TypeError) code = 'MALFORMED_INPUT';
-      if (code === null) {
-        next(error);
-        return;
-      }
-      await sendRejection(request, response, code, onError);
+      parseText(request, response, (error) => {
+        if (!error) {
+          next();
+          return;
+        }
+        const code = bodyErrorCode(error);
+        if (code === null) {
+          next(error);
+          return;
+        }
+        Promise.resolve(sendRejection(request, response, code, onError)).catch(next);
+      });
     },
   ];
 }

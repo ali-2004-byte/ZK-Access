@@ -2,8 +2,10 @@ import { generateKeyPairSync, randomBytes, createPrivateKey, createPublicKey } f
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveAccessRoot } from '../src/listen-local.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = resolveAccessRoot() ?? projectRoot;
 const issuerDir = path.join(root, '.local', 'issuer');
 const appDir = path.join(root, '.local', 'app');
 const privatePath = path.join(issuerDir, 'signing-private.pem');

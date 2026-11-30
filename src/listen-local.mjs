@@ -12,12 +12,18 @@ export function resolveAccessRoot() {
   return rawRoot;
 }
 
-export function listenLocal(app, { portVariable, defaultPort, serviceName }) {
+// Parse and validate an integer TCP port from environment or default.
+export function parsePort(portVariable, defaultPort) {
   const rawPort = process.env[portVariable];
   const port = rawPort === undefined ? defaultPort : Number(rawPort);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new RangeError(`${portVariable} must be a port from 1 to 65535`);
   }
+  return port;
+}
+
+export function listenLocal(app, { portVariable, defaultPort, serviceName }) {
+  const port = parsePort(portVariable, defaultPort);
 
   const server = app.listen(port, LOOPBACK_HOST, () => {
     console.log(`${serviceName} listening at http://${LOOPBACK_HOST}:${port}`);
@@ -32,11 +38,16 @@ export function attachGracefulShutdown(server, { stopRetention, onClose }) {
     if (closing) return;
     closing = true;
     stopRetention?.();
-    server.close(async () => {
+    server.close(async (closeError) => {
+      let exitCode = closeError ? 1 : 0;
+      if (closeError) console.error(closeError);
       try {
         await onClose?.();
+      } catch (error) {
+        console.error(error);
+        exitCode = 1;
       } finally {
-        process.exit(0);
+        process.exit(exitCode);
       }
     });
     server.closeIdleConnections?.();

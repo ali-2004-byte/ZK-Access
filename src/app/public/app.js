@@ -20,7 +20,7 @@ async function initLogin() {
       location.replace(ROLE_PATHS[session.role] ?? '/');
     } catch (error) {
       byId('password').value = '';
-      setNotice(feedback, error.message === 'RATE_LIMITED' ? 'Sign-in temporarily limited. Try again later.' : 'Sign-in failed. Check your credentials.', 'error');
+      setNotice(feedback, error.message === 'LOGIN_LOCKED' ? 'Sign-in temporarily limited. Try again later.' : 'Sign-in failed. Check your credentials.', 'error');
     }
   });
 }

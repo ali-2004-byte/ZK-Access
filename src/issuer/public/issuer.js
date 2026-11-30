@@ -119,9 +119,10 @@ byId('login-form').addEventListener('submit', async (event) => {
     setSession(value);
     await loadRecords();
     await loadIssuerUsers();
-  } catch {
+  } catch (error) {
     byId('password').value = '';
-    notice('login-feedback', 'Sign-in failed. Check your issuer-admin credentials.', 'error');
+    notice('login-feedback', error?.message === 'LOGIN_LOCKED' ?
+      'Sign-in temporarily limited. Try again later.' : 'Sign-in failed. Check your issuer-admin credentials.', 'error');
   }
 });
 

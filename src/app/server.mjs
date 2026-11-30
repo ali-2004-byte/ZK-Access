@@ -8,7 +8,7 @@ import { openServiceDatabase } from '../db/service-database.mjs';
 import { createAccountServices } from '../http/account-services.mjs';
 import { createAuthorizer, noSession, writeAuditToStdout } from '../http/authorization.mjs';
 import { mountEndpoints, mountFallbacks } from '../http/endpoints.mjs';
-import { attachGracefulShutdown, listenLocal, resolveAccessRoot } from '../listen-local.mjs';
+import { attachGracefulShutdown, listenLocal, parsePort, resolveAccessRoot } from '../listen-local.mjs';
 import { mayUseAppAction } from './access-policy.mjs';
 import { createAppRecords } from '../db/app-records.mjs';
 import { createAuditHandlers } from './audit-handlers.mjs';
@@ -75,7 +75,7 @@ export function createApp({
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = resolveAccessRoot();
   const config = loadServiceConfig('app', root);
-  const issuerOrigin = `http://127.0.0.1:${process.env.ISSUER_PORT ?? 3001}`;
+  const issuerOrigin = `http://127.0.0.1:${parsePort('ISSUER_PORT', 3001)}`;
   const db = openServiceDatabase('app', { root });
   const stopRetention = startRetentionSchedule({ db, service: 'app', audit: createAuditStore(db).append });
   const server = listenLocal(createApp({ db, ...config, issuerOrigin }), {

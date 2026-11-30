@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import express from 'express';
 import { parseVerificationRequest, publicSignalsMatchChallenge } from '../src/app/verification-request.mjs';
+import { mountFallbacks } from '../src/http/endpoints.mjs';
+import { rawJsonBody } from '../src/http/json-body.mjs';
 import { BN254_FIELD_MODULUS } from '../src/zk/field.mjs';
 import { requestTag } from '../src/zk/poseidon.mjs';
+import { withServer } from './http-helpers.mjs';
 
 const credential = {
   credentialId: 'synthetic-1',
@@ -99,4 +103,27 @@ test('public signal bounds and optional clientMeasurements are strictly validate
     ...submission,
     publicSignals: [submission.publicSignals[0], '123', '20081109', String(1n << 248n)],
   })));
+});
+
+test('rawJsonBody runs onError once and does not misclassify TypeError from onError as 400', async () => {
+  let calls = 0;
+  const app = express();
+  app.post('/probe', ...rawJsonBody(64, {
+    onError: async () => {
+      calls += 1;
+      throw new TypeError('audit sink failed');
+    },
+  }), (_request, response) => response.json({ ok: true }));
+  mountFallbacks(app);
+
+  await withServer(app, async (origin) => {
+    const res = await fetch(`${origin}/probe`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: '{}',
+    });
+    assert.equal(res.status, 500);
+    assert.deepEqual(await res.json(), { code: 'INTERNAL_ERROR' });
+    assert.equal(calls, 1);
+  });
 });

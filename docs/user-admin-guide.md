@@ -39,7 +39,7 @@ Roles are stored in SQLite, enforced server-side on every endpoint, and separate
 
 - **Issuer Admin (`http://127.0.0.1:3001/`):**
   - Issues synthetic 9-field private credentials (`POST /api/credentials`) and downloads the private JSON file (`<= 4 KB`, includes `birthDate` and `salt`).
-  - Lists issuance metadata (`credentialId`, `commitment`, `issuedAt`, `expiresAt`, `status`) — never stores `birthDate` or `salt`.
+  - Lists issuance metadata (`credentialId`, `issuedAt`, `expiresAt`, `issuedBy`, `status`) — never exposes or stores `commitment`, `signature`, `birthDate`, or `salt`.
   - Revokes credentials (`POST /api/credentials/:credentialId/revoke`).
 - **Operator (`http://127.0.0.1:3000/`):**
   - Imports a private credential JSON file in the browser, requests a single-use challenge (`POST /api/challenges`, rate-limited to `10/min` per account), generates the Groth16 proof in browser WebAssembly without transmitting `birthDate` or `salt`, and submits only public fields/proof to `POST /api/verifications`.

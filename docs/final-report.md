@@ -36,11 +36,11 @@ For full data-flow diagrams and all 11 analyzed threats (`T01`–`T11`), see [th
 
 | Gate / Suite | Command | Result | Coverage Summary |
 | --- | --- | --- | --- |
-| Automated unit & integration tests | `npm test` | **99 / 99 passed (100%, 0 failed)** | Age boundary truth table (`AGE-01..07`), Ed25519 signing vectors, JSON/schema/charset/`>64 KB` audit hardening, status router (`413`/`415`/`503`), role matrix, lockouts, sessions, rule confirmation, append-only audit triggers, retention purge, CSV neutralization, browser proving workflow. |
+| Automated unit & integration tests | `npm test` | **100 / 100 passed (100%, 0 failed)** | Age boundary truth table (`AGE-01..07`), Ed25519 signing vectors, JSON/schema/charset/`>64 KB` audit hardening, status router (`413`/`415`/`503`), role matrix, lockouts, sessions, rule confirmation, append-only audit triggers, retention purge, CSV neutralization, browser proving workflow. |
 | Groth16 artifact & proof sanity check | `npm run zk:check` | **Passed** (`720 B`–`725 B` synthetic proof) | Proves valid boundary witness and rejects underage witness (`Age18_76` line 27); artifact SHA-256 digests against `zk/artifacts/manifest.json` are verified by `npm run zk:setup`, `src/app/browser-assets.mjs`, and `test/browser-proving.test.mjs`. |
 | Isolated `D4` dual-service rehearsal | `npm run rehearse:d4` | **Passed (`11,620 ms`, 15 / 15 checks)** | Isolated `ZK_ACCESS_ROOT` (`os.tmpdir()`) relative-path rejection; live `issuer` + `app` `/health`; issue -> `PROOF_VALID` -> `CHALLENGE_REPLAYED` -> minor witness reject & `PROOF_INVALID` -> revoke -> `CREDENTIAL_REVOKED` -> viewer `403 AUTH_DENIED` -> rule confirmation (`409`) & restore (`ruleVersion: 3`) -> CSV export -> `app` process crash/restart preserving session, preserving replay, and recovering `'verifying'` challenge cleanly. |
 
-**Acceptance threshold check:** Automated test pass rate is **100%** (`99 / 99`), exceeding the Proposal's `80%` threshold with zero unresolved critical authorization, injection, secret-exposure, or unsafe-file-handling defects. Detailed case-by-case evidence for `AGE-01..07`, `CRED-01..16`, `REPLAY-01..13`, `T3`, `T4`, and `T-final` is recorded in [test-matrix.md](test-matrix.md).
+**Acceptance threshold check:** Automated test pass rate is **100%** (`100 / 100`), exceeding the Proposal's `80%` threshold with zero unresolved critical authorization, injection, secret-exposure, or unsafe-file-handling defects. Detailed case-by-case evidence for `AGE-01..07`, `CRED-01..16`, `REPLAY-01..13`, `T3`, `T4`, and `T-final` is recorded in [test-matrix.md](test-matrix.md).
 
 ---
 

@@ -195,6 +195,11 @@ async function main() {
 
     provisionSecrets(tempRoot);
     await provisionAccounts(tempRoot, demoPassword);
+
+    // Confirm invalid ISSUER_PORT fails closed on app startup too.
+    const badPortCheck = spawnService('src/app/server.mjs', { ZK_ACCESS_ROOT: tempRoot, ISSUER_PORT: 'not-a-port' });
+    const [badPortCode] = await once(badPortCheck, 'exit');
+    assert.notEqual(badPortCode, 0, 'Invalid ISSUER_PORT must fail closed');
     const [issuerPort, appPort] = await findFreePorts(2);
     const issuerOrigin = `http://127.0.0.1:${issuerPort}`;
     const appOrigin = `http://127.0.0.1:${appPort}`;

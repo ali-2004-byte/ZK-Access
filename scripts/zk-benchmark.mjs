@@ -95,7 +95,8 @@ function createHttpClient(origin) {
       client.cookie = pair.endsWith('=') ? null : pair;
     }
     const text = await response.text();
-    const json = text ? JSON.parse(text) : null;
+    const contentType = response.headers.get('content-type') ?? '';
+    const json = text && contentType.includes('application/json') ? JSON.parse(text) : null;
     if (json?.csrfToken) client.csrfToken = json.csrfToken;
     return { status: response.status, json };
   };

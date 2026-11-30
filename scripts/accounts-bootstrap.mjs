@@ -4,6 +4,7 @@ import { Writable } from 'node:stream';
 import { bootstrapAdmins, existingAdmin } from '../src/auth/bootstrap.mjs';
 import { normalizeUsername } from '../src/auth/username.mjs';
 import { openAccountDatabase } from '../src/db/account-store.mjs';
+import { resolveAccessRoot } from '../src/listen-local.mjs';
 
 function promptOutput() {
   const state = { hidden: false };
@@ -61,8 +62,9 @@ async function newUsername(terminal, label, otherUsername = null) {
 }
 
 async function main() {
-  const appDb = openAccountDatabase('app');
-  const issuerDb = openAccountDatabase('issuer');
+  const root = resolveAccessRoot();
+  const appDb = openAccountDatabase('app', root);
+  const issuerDb = openAccountDatabase('issuer', root);
   try {
     const appExisting = existingAdmin(appDb, 'admin');
     const issuerExisting = existingAdmin(issuerDb, 'issuer_admin');

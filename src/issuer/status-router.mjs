@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import express from 'express';
+import { bodyErrorCode } from '../http/json-body.mjs';
 import { parseStrictJson } from '../strict-json.mjs';
 import { BN254_FIELD_MODULUS } from '../zk/field.mjs';
 
@@ -32,7 +33,7 @@ export function createIssuerStatusRouter({ serviceToken, lookupStatus }) {
   }, express.text({ type: 'application/json', limit: '1kb' }), async (request, response) => {
     let input;
     try {
-      input = parseStrictJson(request.body, 1024);
+      input = parseStrictJson(typeof request.body === 'string' ? request.body : '', 1024);
       if (input === null || typeof input !== 'object' || Array.isArray(input) ||
           Object.keys(input).length !== 2 || !Object.hasOwn(input, 'credentialId') ||
           !Object.hasOwn(input, 'commitment') || typeof input.credentialId !== 'string' ||
@@ -53,19 +54,17 @@ export function createIssuerStatusRouter({ serviceToken, lookupStatus }) {
     }
   });
   router.use((error, _request, response, next) => {
-    if (error?.status === 413) {
-      response.status(413).json({ code: 'PAYLOAD_TOO_LARGE' });
+    if (response.headersSent) {
+      next(error);
       return;
     }
-    if (error?.status === 415) {
-      response.status(415).json({ code: 'UNSUPPORTED_MEDIA_TYPE' });
+    const code = bodyErrorCode(error);
+    if (code === null) {
+      next(error);
       return;
     }
-    if (error?.status === 400 || error instanceof TypeError) {
-      response.status(400).json({ code: 'MALFORMED_INPUT' });
-      return;
-    }
-    next(error);
+    const status = code === 'PAYLOAD_TOO_LARGE' ? 413 : code === 'UNSUPPORTED_MEDIA_TYPE' ? 415 : 400;
+    response.status(status).json({ code });
   });
   return router;
 }
