@@ -2,7 +2,8 @@
 
 **Project:** Proposal 19 — ZK Access: Privacy-Preserving Eligibility Proof (Class 2, Group 4)  
 **Scope:** Local age-eligibility zero-knowledge proof demonstrator built on Node.js `v24.14.1`, Express 5, `node:sqlite`, Circom `2.2.3`, and `snarkjs` `0.7.6`.  
-**Submission PDF:** [ZK_Access_Final_Report.pdf](ZK_Access_Final_Report.pdf) (compiled reproducibly from [zk-access-report.typ](report/zk-access-report.typ)).
+**Submission PDF:** [ZK_Access_Final_Report.pdf](ZK_Access_Final_Report.pdf) (compiled reproducibly from [zk-access-report.typ](report/zk-access-report.typ)).  
+**Team Ownership (Git-Verified):** **Abdullah Mushtaq (`23L-0892`)** — Member A (`PR #1–#7` API/identity/DB); **Muhammad Abdullah (`23L-0505`)** — Member B (`dd7fecb`–`fe0dead` circuit checks/prover/benchmarks); **Ali Hassan (`23L-0690`)** — System design, coordination, initial cross-role groundwork (`8f7cc57`–`f532738`) + Member C (`351dd8e`–`7ea9634` browser UIs/demo); **Sheraz Malik (`23L-0572`)** — Member D (`cef7909`–`bb0fd85` threat/test matrices, hardening, `d4-rehearsal`, Chromium QA & final PDF).
 
 ---
 

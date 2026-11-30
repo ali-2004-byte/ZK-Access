@@ -1,8 +1,16 @@
 # Contributor work packages
 
-This is an issue-ready breakdown of the [implementation plan](implementation-plan.md). Member labels follow the proposal; assign names when the team confirms them. The **State** column reflects repository completion as of 2026-11-30: **complete** means the automated completion check is met (external instructor review sits outside repository automation).
+This is an issue-ready breakdown of the [implementation plan](implementation-plan.md) mapped to confirmed contributor ownership and Git history as of 2026-11-30: **complete** means the automated completion check is met (external instructor review sits outside repository automation).
 
-The repository has 100 passing automated tests (`100%` pass via `npm test`), repeatable Groth16 checks (`npm run zk:check`), a pure-crypto + loopback HTTP end-to-end benchmark (`npm run zk:bench -- --write`), and an isolated dual-service + crash-recovery rehearsal (`npm run rehearse:d4`). Member A's server work, Member B's circuit/prover/benchmarks, Member C's plain-JS UI/demo flow, and Member D's threat model, security hardening, test matrix, clean-install rehearsal, user/admin guide, and final report are complete.
+### Confirmed Member Mapping (Verified Against Git History)
+
+- **Coordinator, System Design & Initial Groundwork:** **Ali Hassan (`23L-0690`)** (`ali-2004-byte`) — designed the layered system architecture, partitioned work packages, coordinated handoffs, and laid down the initial shared scaffold (`8f7cc57`–`f532738`: `age18.circom` ceremony setup, Poseidon/challenge-hash utilities, signed credential format, status contract, and initial account/lockout baseline) for teammates to build efficiently.
+- **Member A (`A1–A5`):** **Abdullah Mushtaq (`23L-0892`)** (`AeonisEnomas`, PRs `#1`–`#7`) — backend API contracts, endpoint RBAC, SQLite sessions/CSRF, issuer & atomic verification routes, rule configuration, append-only audit, retention purges, and sanitized CSV/JSON exports.
+- **Member B (`B1–B4`):** **Muhammad Abdullah (`23L-0505`)** (`M-Abdullah07`, `dd7fecb`–`fe0dead`) — `AGE-01..07` truth-table tests, public/private ZK contract tests, browser WASM `prover-client.mjs` + artifact integrity loader, browser proving tests, and synthetic `zk-benchmark.mjs`.
+- **Member C (`C1–C4`):** **Ali Hassan (`23L-0690`)** (`ali-2004-byte`, `351dd8e`–`7ea9634`, `cc82c4e`) — plain-JS role dashboards (`operator`, `admin`, `viewer`, issuer `:3001`), replay/filter/pagination UX, CLI admin prompts, demo runbook, and preliminary report draft.
+- **Member D (`D1–D5`):** **Sheraz Malik (`23L-0572`)** (`shmWorks`, `cef7909`–`bb0fd85`) — threat model (`T01–T11`), test matrix, HTTP body-parser & lockout/status security hardening, HTTP end-to-end benchmark extension, `ZK_ACCESS_ROOT` isolation & `d4-rehearsal`, Sonar/CodeRabbit review fixes, Playwright Chromium E2E QA (`04d209e`), and final Typst PDF report.
+
+The repository has 100 passing automated tests (`100%` pass via `npm test`), repeatable Groth16 checks (`npm run zk:check`), a pure-crypto + loopback HTTP end-to-end benchmark (`npm run zk:bench -- --write`), and an isolated dual-service + crash-recovery rehearsal (`npm run rehearse:d4`).
 
 ## Overall progress estimate
 
@@ -16,7 +24,7 @@ Before implementation pull requests, all four members review one agreed statemen
 
 The proof must be connected to an issuer attestation and a one-time request. A comparison against a birth date typed freely by the user is not sufficient. Review the precise public inputs, private witness, issuer-binding method, and replay rule in the implementation plan before coding the interface.
 
-## Member A: API, identity, persistence
+## Member A (`Abdullah Mushtaq`, `23L-0892`): API, identity, persistence
 
 | Task | State | Completion check |
 | --- | --- | --- |
@@ -26,7 +34,7 @@ The proof must be connected to an issuer attestation and a one-time request. A c
 | A4. Implement the separate issuer service and verification endpoints. | **Complete:** the issuer issues the nine-field file, revokes, and serves status from records holding only the agreed fields. The app issues rate-limited, session- and credential-bound challenges and verifies submissions in contract order with an atomic claim, consuming challenges per D5. `test/issuance-verification.test.mjs` runs real signatures and Groth16 proofs through valid, replayed, concurrent, outage, forged, revoked, unknown, expired, and early-rejection cases. | Issuer login is separate and admin-only. Its browser downloads the agreed nine-field private JSON for operator import. Both services use the shared domain-separated, length-prefixed Ed25519 encoding and vectors. The private importer and public verifier parser reject duplicate/missing/extra fields. The app makes one authenticated loopback status call with a two-second timeout and fails closed on issuer outage without consuming the challenge. Issuance records contain only ID, commitment, signature, issue/expiry times, issuing admin ID, and active/revoked status; no birth date, salt, or request body is retained. Forged, malformed, expired, revoked, and unauthorized credentials fail safely. |
 | A5. Add append-only audit events, scheduled retention purge, and sanitized report export. | **Complete:** both services store append-only audit events (updates refused, deletes only inside the guarded purge) for login, configuration, submission, decision, export, failure, and administration. The D9 purge runs at startup and hourly and audits each run (`test/retention.test.mjs`). Admin/operator CSV and JSON exports carry reason codes and measurements, and viewers are refused (`test/report-export.test.mjs`). Admin rule changes are versioned, need confirmation when high-impact, and are audited (`test/rule-configuration.test.mjs`). | Login, configuration, submission, decision, export, failure, and administration events are traceable and redacted. Results retain 90 days from verification; audit events retain 90 days from event time; challenges purge seven days after expiry; issuer records purge 90 days after credential expiry. Purges are audit-logged. Admin/operator exports include safe reason code and proof measurements; viewer cannot export. |
 
-## Member B: circuit, proof, fixtures
+## Member B (`Muhammad Abdullah`, `23L-0505`): circuit, proof, fixtures
 
 | Task | State | Completion check |
 | --- | --- | --- |
@@ -35,7 +43,7 @@ The proof must be connected to an issuer attestation and a one-time request. A c
 | B3. Integrate browser proof generation and verifier checks around the compiled circuit. | **Complete:** `src/app/browser-assets.mjs` serves allowlisted browser/ZK assets, `src/zk/artifacts.mjs` and `src/app/public/prover-client.mjs` verify artifact hashes against `zk/artifacts/manifest.json`, and the operator page (`src/app/public/operator.html` with `app.js`) runs the proof workflow with CSRF and private-field exclusion (`test/browser-proving.test.mjs`). | `npm run zk:setup` verifies the final proving key and `npm run zk:check` proves valid/invalid synthetic cases. Browser and API must use the identical committed WASM/key and check all public signals. Limitations explain the local single-party ceremony. |
 | B4. Measure proof size, witness/proof generation time, and verification time. | **Complete:** `scripts/zk-benchmark.mjs` (`npm run zk:bench -- --write`) records 2 warm-up runs and 10 synthetic samples with environment metadata, summary statistics, and raw results in `docs/benchmarks/zk-benchmark-results.json` and `docs/performance.md`. | Measurement method, environment, sample count, and raw results are recorded. |
 
-## Member C: browser workflow and reporting
+## Member C (`Ali Hassan`, `23L-0690`): browser workflow, UI & project groundwork/coordination
 
 | Task | State | Completion check |
 | --- | --- | --- |
@@ -44,7 +52,7 @@ The proof must be connected to an issuer attestation and a one-time request. A c
 | C3. Build dashboard, filters, evidence view, and sanitized export UI. | **Complete:** the live run confirmed operator results and timings, sanitized viewer results, `AUTH_DENIED` on viewer export, audit entries for the denial and rule change, and a sanitized CSV with reason codes and measurements. In Result history, filtering by Deny and `CHALLENGE_REPLAYED` showed only replay denials. The project owner confirmed that Tab and Enter worked for Apply filters and Details. | Status, safe reason code, evidence, recommended action, history, proof size, and timing are legible for admin/operator. The viewer sees sanitized results without timings and cannot export. |
 | C4. Integrate the classroom demo journey. | **Complete:** the functional run of the [demo runbook](demo-runbook.md) covered valid and underage credentials, replay, revoked credentials, viewer export denial, the age-19 rule change and retest, audit review, and sanitized CSV export. The rule was restored to age 18. | The functional browser run reproduces the valid, invalid, replay, revocation, unauthorized, rule-change, and export examples. |
 
-## Member D: security, automation, QA, packaging
+## Member D (`Sheraz Malik`, `23L-0572`): security, automation, QA, packaging & final report
 
 | Task | State | Completion check |
 | --- | --- | --- |

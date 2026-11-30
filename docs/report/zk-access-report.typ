@@ -170,72 +170,71 @@
 // ============================================================================
 // COVER PAGE
 // ============================================================================
-#v(0.08in)
+#v(0.04in)
 #line(length: 100%, stroke: 3.5pt + navy)
 #v(4pt)
 #text(size: 9pt, weight: "bold", fill: teal, tracking: 0.8pt)[INFORMATION SECURITY PROJECT · PROPOSAL 19 · CLASS 2, GROUP 4]
-#v(4pt)
-#text(size: 24pt, weight: "bold", fill: navy)[ZK Access: Privacy-Preserving Eligibility Proof]
 #v(3pt)
-#text(size: 12pt, fill: slate)[Final Architecture, Security Hardening, Browser Verification & Evaluation Report]
-#v(10pt)
+#text(size: 23pt, weight: "bold", fill: navy)[ZK Access: Privacy-Preserving Eligibility Proof]
+#v(2pt)
+#text(size: 11.5pt, fill: slate)[Final Architecture, Security Hardening, Browser Verification & Evaluation Report]
+#v(8pt)
 
 #grid(
   columns: (1fr, 1fr, 1fr, 1fr),
   gutter: 8pt,
-  block(fill: ice, stroke: 0.6pt + border, radius: 4pt, inset: 7pt, width: 100%)[
-    #text(size: 7.5pt, weight: "bold", fill: teal)[AUTOMATED TESTS]\
-    #text(size: 13.5pt, weight: "bold", fill: navy)[100 / 100]\
-    #text(size: 7.8pt, fill: slate)[0 failures · 100% pass]
+  block(fill: ice, stroke: 0.6pt + border, radius: 4pt, inset: 6pt, width: 100%)[
+    #text(size: 7.4pt, weight: "bold", fill: teal)[AUTOMATED TESTS]\
+    #text(size: 13pt, weight: "bold", fill: navy)[100 / 100]\
+    #text(size: 7.6pt, fill: slate)[0 failures · 100% pass]
   ],
-  block(fill: ice, stroke: 0.6pt + border, radius: 4pt, inset: 7pt, width: 100%)[
-    #text(size: 7.5pt, weight: "bold", fill: teal)[PLAYWRIGHT CHROMIUM QA]\
-    #text(size: 13.5pt, weight: "bold", fill: navy)[15 / 15]\
-    #text(size: 7.8pt, fill: slate)[Health 100 · 0 console err]
+  block(fill: ice, stroke: 0.6pt + border, radius: 4pt, inset: 6pt, width: 100%)[
+    #text(size: 7.4pt, weight: "bold", fill: teal)[PLAYWRIGHT CHROMIUM]\
+    #text(size: 13pt, weight: "bold", fill: navy)[15 / 15]\
+    #text(size: 7.6pt, fill: slate)[Health 100 · 0 err]
   ],
-  block(fill: ice, stroke: 0.6pt + border, radius: 4pt, inset: 7pt, width: 100%)[
-    #text(size: 7.5pt, weight: "bold", fill: teal)[D4 DUAL-SERVICE RUN]\
-    #text(size: 13.5pt, weight: "bold", fill: navy)[15 / 15]\
-    #text(size: 7.8pt, fill: slate)[Crash recovery verified]
+  block(fill: ice, stroke: 0.6pt + border, radius: 4pt, inset: 6pt, width: 100%)[
+    #text(size: 7.4pt, weight: "bold", fill: teal)[D4 DUAL-SERVICE RUN]\
+    #text(size: 13pt, weight: "bold", fill: navy)[15 / 15]\
+    #text(size: 7.6pt, fill: slate)[Crash recovery verified]
   ],
-  block(fill: ice, stroke: 0.6pt + border, radius: 4pt, inset: 7pt, width: 100%)[
-    #text(size: 7.5pt, weight: "bold", fill: teal)[GROTH16 PROOF PAYLOAD]\
-    #text(size: 13.5pt, weight: "bold", fill: navy)[724 B]\
-    #text(size: 7.8pt, fill: slate)[24.5 ms server decision]
+  block(fill: ice, stroke: 0.6pt + border, radius: 4pt, inset: 6pt, width: 100%)[
+    #text(size: 7.4pt, weight: "bold", fill: teal)[GROTH16 PAYLOAD]\
+    #text(size: 13pt, weight: "bold", fill: navy)[724 B]\
+    #text(size: 7.6pt, fill: slate)[24.5 ms server decision]
   ],
 )
 
-#v(10pt)
+#v(8pt)
 
 #callout("Executive Summary", bg: rgb("#F8FAFC"), accent: navy)[
-  ZK Access is a two-service local web application that lets an authenticated operator prove a credential holder meets a configurable minimum age (default 18, adjustable 13–25) without ever sending the holder’s birth date or salt to the verifier. A separate mock issuer validates synthetic calendar dates, computes a Poseidon commitment over `(birthDate, salt)`, signs five public metadata fields with Ed25519, and returns a private JSON credential (`<= 4 KB`) kept exclusively inside the browser witness boundary.
+  ZK Access is a two-service local web application enabling an authenticated operator to prove a credential holder meets a configurable minimum age (default 18, range 13–25) without disclosing `birthDate` or `salt` to the verifier. A separate mock issuer validates synthetic dates, commits via Poseidon, signs five metadata fields with Ed25519, and returns a private JSON credential (`<= 4 KB`) held strictly in the browser witness boundary.
 
-  During verification, the operator’s browser checks committed artifact SHA-256 hashes, computes a Groth16 zero-knowledge proof in WebAssembly against a session- and credential-bound five-minute challenge, and submits only public fields, four public signals, and a ~724-byte proof. The server verifies signal bindings, Ed25519 signature, 90-day credential validity, authenticated loopback issuer revocation status, and Groth16 proof correctness inside atomic SQLite transactions. At submission commit `04d209e`, all 18 engineering work packages (`A1–D5`), all 100 automated tests, the isolated `ZK_ACCESS_ROOT` dual-service crash-recovery rehearsal (`15/15`), and the Chromium end-to-end QA suite (`15/15`, zero runtime console/HTTP errors) pass with zero unresolved critical defects.
+  During verification, the operator browser checks committed artifact SHA-256 hashes, computes a WebAssembly Groth16 proof bound to a single-use five-minute challenge, and submits only public fields, four signals, and a ~724-byte proof. Verified baseline `04d209e` passes all 18 work packages (`A1–D5`), `100/100` automated tests, the isolated `ZK_ACCESS_ROOT` dual-service crash-recovery rehearsal (`15/15`), and live Chromium E2E QA (`15/15`, zero console/HTTP errors).
 ]
 
-#v(10pt)
+#v(8pt)
 
 #block(breakable: false)[
-  #text(size: 10pt, weight: "bold", fill: navy)[Team Members & Submission Provenance]
+  #text(size: 9.8pt, weight: "bold", fill: navy)[Team Members & Git-Verified Role Attribution]
   #v(3pt)
   #table(
-    columns: (1.3fr, 0.85fr, 2.35fr),
-    inset: (x: 5pt, y: 3.5pt),
-    [Team Member], [Student ID], [Engineering & Evaluation Contribution],
-    [Muhammad Abdullah], [`23L-0505`], [Collaborative architecture, implementation & QA verification],
-    [Sheraz Malik], [`23L-0572`], [Collaborative architecture, implementation & QA verification],
-    [Ali Hassan], [`23L-0690`], [Collaborative architecture, implementation & QA verification],
-    [Abdullah Mushtaq], [`23L-0892`], [Collaborative architecture, implementation & QA verification],
+    columns: (1.15fr, 0.65fr, 0.92fr, 2.78fr),
+    inset: (x: 4.5pt, y: 2.8pt),
+    [Team Member], [Student ID], [Role], [Reconstructed Work & Git Provenance],
+    [Abdullah Mushtaq], [`23L-0892`], [Member A], [API contracts, RBAC, scrypt/cookie sessions, issuer & verification routes, audit & retention (`PR #1–#7`).],
+    [Muhammad Abdullah], [`23L-0505`], [Member B], [Age-18 truth table, ZK contract tests, WASM `prover-client.mjs`, artifact checks & benchmarks (`dd7fecb`–`fe0dead`).],
+    [Ali Hassan], [`23L-0690`], [Lead + Member C], [System design, coordination, multi-role groundwork (`8f7cc57`–`f532738`), role UIs & demo (`351dd8e`–`7ea9634`).],
+    [Sheraz Malik], [`23L-0572`], [Member D], [Threat/test matrices, HTTP parser & security checks, `d4-rehearsal`, Chromium QA & final report (`cef7909`–`bb0fd85`).],
   )
-  #v(5pt)
+  #v(4pt)
   #table(
-    columns: (1.2fr, 2.5fr),
-    inset: (x: 5pt, y: 3.5pt),
+    columns: (1.15fr, 2.6fr),
+    inset: (x: 4.5pt, y: 2.8pt),
     [Parameter], [Verified Submission Value],
-    [Report Date & Verified Build], [November 30, 2026 · Code/QA Baseline `04d209e369d9af36ce6cf72a4707a842d384a051`],
+    [Verified Code Baseline], [November 30, 2026 · Code/QA Baseline `04d209e369d9af36ce6cf72a4707a842d384a051`],
     [Runtime Stack], [Node.js `v24.14.1` (`win32/x64`), Express 5, built-in `node:sqlite` (`WAL`), Circom `2.2.3`, `snarkjs` `0.7.6`],
-    [Functional Scope], [Approved Proposal `FR-1` – `FR-6` & Threats `T01` – `T11` (classroom synthetic data only)],
-    [External Grading Scope], [Instructor demonstration and rubric grading conducted externally via live dual-service runbook],
+    [Scope & External Grading], [Approved Proposal `FR-1` – `FR-6` & `T01` – `T11` (synthetic data); instructor rubric grading external via live runbook],
   )
 ]
 
@@ -265,15 +264,15 @@ Conventional age-verification portals force service providers to inspect, log, o
 
 *ZK Access* separates attestation from verification across two independent loopback services so a verifier learns only one fact per request: *a valid issuer-attested credential holder satisfied the age rule configured for that request*. Production public identity vetting, multi-party trusted setups, and internet-facing deployment sit outside this classroom demonstrator scope.
 
-== How We Built the Project
+== How We Built the Project (Git-Verified Ownership)
 
-Rather than coding UI screens against ad-hoc endpoints, the team locked shared security contracts first and divided execution cleanly into four workstreams before final integration:
+Rather than coding UI screens against ad-hoc endpoints, the team established shared system contracts upfront and executed across coordinated workstreams verified in Git history:
 
-1. *Shared contract lock (`A2`, `B2`):* Agreed on the six public credential fields, the nine-field private credential JSON format (`birthDate`, `salt`, `commitment`, plus public metadata and Ed25519 signature), the exact four-element Circom public signal vector `[requestTag, commitment, cutoff, challengeHash]`, and deterministic HTTP status/reason-code behavior.
-2. *Backend & persistence (`Member A` — `A1–A5`):* Implemented dual Express 5 services (`app` on `:3000`, `issuer` on `:3001`), separate SQLite databases with WAL journaling, bounded async scrypt password records, persistent login lockouts, CSRF-protected cookie sessions, rate-limited challenges, append-only audit triggers, and retention purge schedules.
-3. *Circuit & cryptographic tooling (`Member B` — `B1–B4`):* Authored `circuits/age18.circom`, pinned reproducible Circom `2.2.3` + `snarkjs` `0.7.6` setup and SHA-256 artifact manifest verification (`zk/artifacts/manifest.json`), encoded strict truth-table fixtures (`AGE-01..07`), and built repeatable pure-crypto plus loopback HTTP benchmarks (`scripts/zk-benchmark.mjs`).
-4. *Browser workflow (`Member C` — `C1–C4`):* Designed four role-scoped plain-JavaScript interfaces (Issuer Admin, App Admin, Operator, Viewer) with in-browser WebAssembly proving, SHA-256 artifact pre-verification, clear outage/lockout recovery paths, accessible keyboard filtering, and sanitized CSV/JSON exports.
-5. *Security QA, hardening & packaging (`Member D` — `D1–D5`):* Completed the `T01–T11` threat model and `T1–T4` / `T-final` test matrix, hardened strict raw JSON body parsing (`rawJsonBody` / `strictJsonBody`) so malformed/oversized/non-JSON payloads are audited before rejection, added `ZK_ACCESS_ROOT` process isolation plus `scripts/d4-rehearsal.mjs`, and executed full Playwright Chromium end-to-end verification.
+1. *System Design, Work Division & Initial Groundwork (`Ali Hassan`, `8797e01` – `f532738`):* Authored initial architecture, implementation plan, and work-package split; scaffolded `circuits/age18.circom`, Circom `2.2.3` ceremony scripts, core date/Poseidon/challenge-hash utilities, signed credential format (`ZKACCESS-CRED-V1`), status contract, and initial account-store/login-limiter foundation so all four tracks could build in parallel.
+2. *Backend, Identity & Persistence (`Abdullah Mushtaq` — `Member A`, `A1–A5`, PRs `#1`–`#7`):* Implemented stable API error/result/audit contracts (`src/contracts/`), server-side RBAC middleware (`AUTH_DENIED`), SQLite `HttpOnly; SameSite=Strict` sessions + CSRF checks, issuer issuance/revocation handlers, atomic challenge claiming + Groth16 verifier wiring, versioned rule configuration (`13–25` with `409` confirmation), append-only audit triggers, retention purges, and sanitized CSV/JSON export.
+3. *Circuit Verification, Browser Proving & Benchmarks (`Muhammad Abdullah` — `Member B`, `B1–B4`, `dd7fecb` – `fe0dead`):* Built synthetic `AGE-01..07` boundary and leap-day truth-table suites (`test/age18-truth-table.test.mjs`), validated public-signal and private-field bindings (`verification-request.test.mjs`), implemented in-browser WebAssembly proving (`prover-client.mjs`) with SHA-256 artifact digest verification (`src/zk/artifacts.mjs`), and created `scripts/zk-benchmark.mjs`.
+4. *Browser Interfaces & Demo Integration (`Ali Hassan` — `Member C`, `C1–C4`, `351dd8e` – `7ea9634`):* Built the four role-scoped plain-JavaScript dashboards (`operator`, `admin`, `viewer`, and issuer `:3001`), replay/filter/hint UI workflows, pagination hardening (`ui-common.mjs`, `page-window.mjs`), CLI admin prompt fixes, `docs/demo-runbook.md`, and V1 draft report.
+5. *Security Hardening, Threat/Test Matrices & Final QA (`Sheraz Malik` — `Member D`, `D1–D5`, `cef7909` – `bb0fd85`):* Completed the `T01–T11` threat model and `T1–T4` / `T-final` test matrix, hardened strict raw JSON body parsing (`rawJsonBody` / `strictJsonBody`) so `415`/`413`/`400` rejections audit safely, added `ZK_ACCESS_ROOT` isolation and `scripts/d4-rehearsal.mjs`, extended `zk-benchmark` with loopback HTTP end-to-end latency, ran static Sonar/CodeRabbit review + Playwright Chromium E2E QA (`15/15`, fixing `/favicon.ico` in `04d209e`), and authored the final submission report.
 
 == Functional Requirement Traceability (`FR-1` – `FR-6`)
 
