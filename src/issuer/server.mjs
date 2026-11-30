@@ -9,7 +9,7 @@ import { openServiceDatabase } from '../db/service-database.mjs';
 import { createAccountServices } from '../http/account-services.mjs';
 import { createAuthorizer, noSession, writeAuditToStdout } from '../http/authorization.mjs';
 import { mountEndpoints, mountFallbacks } from '../http/endpoints.mjs';
-import { listenLocal } from '../listen-local.mjs';
+import { attachGracefulShutdown, listenLocal, resolveAccessRoot } from '../listen-local.mjs';
 import { createIssuerRecords } from '../db/issuer-records.mjs';
 import { createIssuerBrowserAssetRouter } from './browser-assets.mjs';
 import { ISSUER_ENDPOINTS } from './endpoints.mjs';
@@ -60,12 +60,19 @@ export function createIssuer({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const config = loadServiceConfig('issuer');
-  const db = openServiceDatabase('issuer');
-  startRetentionSchedule({ db, service: 'issuer', audit: createAuditStore(db).append });
-  listenLocal(createIssuer({ db, ...config }), {
+  const root = resolveAccessRoot();
+  const config = loadServiceConfig('issuer', root);
+  const db = openServiceDatabase('issuer', { root });
+  const stopRetention = startRetentionSchedule({ db, service: 'issuer', audit: createAuditStore(db).append });
+  const server = listenLocal(createIssuer({ db, ...config }), {
     portVariable: 'ISSUER_PORT',
     defaultPort: 3001,
     serviceName: 'ZK Access issuer',
+  });
+  attachGracefulShutdown(server, {
+    stopRetention,
+    onClose: () => {
+      db.close();
+    },
   });
 }

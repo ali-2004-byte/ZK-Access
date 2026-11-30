@@ -8,7 +8,7 @@ import { openServiceDatabase } from '../db/service-database.mjs';
 import { createAccountServices } from '../http/account-services.mjs';
 import { createAuthorizer, noSession, writeAuditToStdout } from '../http/authorization.mjs';
 import { mountEndpoints, mountFallbacks } from '../http/endpoints.mjs';
-import { listenLocal } from '../listen-local.mjs';
+import { attachGracefulShutdown, listenLocal, resolveAccessRoot } from '../listen-local.mjs';
 import { mayUseAppAction } from './access-policy.mjs';
 import { createAppRecords } from '../db/app-records.mjs';
 import { createAuditHandlers } from './audit-handlers.mjs';
@@ -16,7 +16,7 @@ import { createBrowserAssetRouter } from './browser-assets.mjs';
 import { createChallengeHandlers } from './challenge-handlers.mjs';
 import { APP_ENDPOINTS } from './endpoints.mjs';
 import { checkIssuerStatus } from './issuer-status-client.mjs';
-import { ENGINE_VERSION, verifyAgeProof } from './proof-engine.mjs';
+import { closeProofEngine, ENGINE_VERSION, verifyAgeProof } from './proof-engine.mjs';
 import { createResultHandlers } from './result-handlers.mjs';
 import { createRuleHandlers } from './rule-handlers.mjs';
 import { createVerificationHandlers } from './verification-handlers.mjs';
@@ -73,13 +73,21 @@ export function createApp({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const config = loadServiceConfig('app');
+  const root = resolveAccessRoot();
+  const config = loadServiceConfig('app', root);
   const issuerOrigin = `http://127.0.0.1:${process.env.ISSUER_PORT ?? 3001}`;
-  const db = openServiceDatabase('app');
-  startRetentionSchedule({ db, service: 'app', audit: createAuditStore(db).append });
-  listenLocal(createApp({ db, ...config, issuerOrigin }), {
+  const db = openServiceDatabase('app', { root });
+  const stopRetention = startRetentionSchedule({ db, service: 'app', audit: createAuditStore(db).append });
+  const server = listenLocal(createApp({ db, ...config, issuerOrigin }), {
     portVariable: 'APP_PORT',
     defaultPort: 3000,
     serviceName: 'ZK Access app',
+  });
+  attachGracefulShutdown(server, {
+    stopRetention,
+    onClose: async () => {
+      db.close();
+      await closeProofEngine();
+    },
   });
 }
